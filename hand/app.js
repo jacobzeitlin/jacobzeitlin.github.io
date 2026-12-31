@@ -69,7 +69,7 @@ function resize() {
   const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return;
   const foot = $('bottom').getBoundingClientRect(), rail = $('layers'), side = foot.width < w * 0.7;
   if (!chosen) base = foot.height;            // choosing a structure makes the panel a little taller; let it cover the forearm rather than resize the hand
-  rail.classList.toggle('two', rail.children.length * 44 + 8 > (side ? h - 16 : h - base - $('top').getBoundingClientRect().bottom - 44));      // two columns where one would not fit above the panel at its tallest
+  rail.classList.toggle('two', rail.children.length * 44 + 8 > (side ? h - 16 : h - base - $('top').getBoundingClientRect().bottom - 76));      // two columns where one would not fit above the panel at its tallest
   const edge = rail.getBoundingClientRect().left, box = side ? { l: foot.right, t: 0, r: edge, b: h } : { l: 0, t: $('top').getBoundingClientRect().bottom - 10, r: edge + 4, b: $('details').hidden ? h - base : foot.top };
   const bw = Math.max(80, box.r - box.l), bh = Math.max(80, box.b - box.t), old = fit;
   const half = rail.offsetHeight / 2, low = $('details').hidden ? foot.top - 6 - half : Infinity;
@@ -147,7 +147,7 @@ const LOOK = {                       // color of the layer dot, and how the mate
   skin: { css: '#d39a7c' }, landmark: { css: '#8fcf78', vertexColors: true, roughness: 0.8 }, nail: { css: '#f3cfc2', vertexColors: true, roughness: 0.4 },
   nerve: { css: '#f2c521', color: 0xf0bd12, roughness: 0.5 }, artery: { css: '#e0403a', color: 0xcf2420, roughness: 0.42 }, vein: { css: '#5478e6', color: 0x3558c4, roughness: 0.45 },
   muscle: { css: '#b9473c', vertexColors: true, roughness: 0.66 }, tendon: { css: '#f1ebdb', color: 0xd9d3c1, roughness: 0.46 },
-  sheath: { css: '#94afe6', color: 0x92aee2, roughness: 0.5 }, ligament: { css: '#7cc9ae', color: 0x84c4ac, roughness: 0.6 }, capsule: { css: '#cf9ac8', color: 0xbf86b8, roughness: 0.6 },
+  sheath: { css: '#94afe6', color: 0x92aee2, roughness: 0.5 }, fascia: { css: '#b9c4cc', color: 0xa9b6c0, roughness: 0.55 }, ligament: { css: '#7cc9ae', color: 0x84c4ac, roughness: 0.6 }, capsule: { css: '#cf9ac8', color: 0xbf86b8, roughness: 0.6 },
   bone: { css: '#dcbd85', vertexColors: true, roughness: 0.62 },
 };
 const parts = {}, ghost = new THREE.Mesh(), hidden = new Set(), shown = Object.fromEntries(layers.map(([k]) => [k, !['landmark', 'vein', 'capsule'].includes(k)]));     // the rest start on
@@ -284,7 +284,7 @@ async function load() {
       veil = new THREE.Group();
       const depth = new THREE.Mesh(o.geometry, new THREE.MeshBasicMaterial({ colorWrite: false })), haze = new THREE.Mesh(o.geometry, veilMaterial());
       depth.renderOrder = 2; depth.material.transparent = true; haze.renderOrder = 3; veil.add(depth, haze);
-    } else { o.userData.id = id; o.userData.look = filmy(id) ? film : /^(hood|[ru]sb|tri|[ru]trl|[ru]orl|junct)_/.test(id) ? look.hood : look[L]; parts[id] = o; }
+    } else { o.userData.id = id; o.userData.look = filmy(id) ? film : /^(hood|[ru]sb|junct)_/.test(id) ? look.hood : look[L]; parts[id] = o; }
   }
   root.add(veil, ghost); ghost.renderOrder = 4; ghost.frustumCulled = false;      // the chosen structure also shows faintly through whatever covers it
   ghost.material = new THREE.MeshBasicMaterial({ color: 0xff8a5c, transparent: true, opacity: 0.42, depthTest: false, depthWrite: false });

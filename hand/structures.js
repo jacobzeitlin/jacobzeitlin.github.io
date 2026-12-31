@@ -2,7 +2,7 @@
 // Each entry: layer, group (for the list), name, finger, line (one sentence), facts [[label, text]], see (related ids), also (extra search words).
 const K=['thumb','index','long','ring','small'],F=['thumb','index finger','long finger','ring finger','small finger'],C=F.map(f=>f[0].toUpperCase()+f.slice(1));
 const D=['first','second','third','fourth','fifth'],O=['First','Second','Third','Fourth','Fifth'];
-export const layers=[['landmark','Landmarks'],['nail','Nails'],['nerve','Nerves'],['artery','Arteries'],['vein','Veins'],['muscle','Muscles'],['tendon','Tendons'],['sheath','Sheaths'],['ligament','Ligaments'],['capsule','Capsules'],['bone','Bones']];
+export const layers=[['landmark','Landmarks'],['nail','Nails'],['nerve','Nerves'],['artery','Arteries'],['vein','Veins'],['muscle','Muscles'],['tendon','Tendons'],['sheath','Sheaths'],['fascia','Fascia'],['ligament','Ligaments'],['capsule','Capsules'],['bone','Bones']];
 export const structures={};
 let layer,group;
 const add=(id,name,line,facts={},see=[],also='',finger='')=>structures[id]={layer,group,name,finger,line,facts:Object.entries(facts),see,also};
@@ -153,12 +153,9 @@ const att=(id,name,line,Attaches,Role,see,also,finger)=>add(id,name,line,{Attach
 four.forEach(i=>att('hood_'+K[i],'Extensor hood','Where the extensor tendon meets the intrinsic muscles, over the proximal phalanx.','Extensor tendon in the midline; interosseous and lumbrical tendons at its edges','Lets the intrinsic muscles flex the MCP joint and extend the IP joints',['edc_'+K[i],'lb_'+K[i],'rsb_'+K[i]],'dorsal aponeurosis expansion apparatus',F[i]));
 four.forEach(i=>att('lb_'+K[i],'Lateral bands and terminal tendon','Pass either side of the PIP joint and join over the middle phalanx.','Dorsal base of the distal phalanx','Extend the DIP joint, and the PIP joint with the central slip',['hood_'+K[i],'tri_'+K[i],'rorl_'+K[i]],'conjoined lateral band',F[i]));
 [['r','Radial'],['u','Ulnar']].forEach(([s,S])=>five.forEach(i=>att(s+'sb_'+K[i],S+' sagittal band','Wraps the side of the MCP joint.',i?'Extensor tendon to the volar plate and deep transverse metacarpal ligament':'Extensor tendons to the volar plate','Keeps the extensor tendon centered over the metacarpal head',[(s==='r'?'u':'r')+'sb_'+K[i],i?'edc_'+K[i]:'epl','vp_mcp_'+K[i]],'',F[i])));
-four.forEach(i=>att('tri_'+K[i],'Triangular ligament','Thin sheet over the middle phalanx.','Between the two lateral bands, distal to the central slip','Stops the lateral bands sliding palmarward',['lb_'+K[i],'edc_'+K[i]],'',F[i]));
-[['r','radial'],['u','ulnar']].forEach(([s,S])=>four.forEach(i=>att(s+'trl_'+K[i],`Transverse retinacular ligament, ${S}`,'Short band at the side of the PIP joint.','Flexor sheath at the PIP joint to the edge of the lateral band','Stops the lateral band sliding dorsally',['lb_'+K[i],s+'orl_'+K[i],'a3_'+K[i]],'TRL',F[i])));
-[['r','radial'],['u','ulnar']].forEach(([s,S])=>four.forEach(i=>att(s+'orl_'+K[i],`Oblique retinacular ligament, ${S}`,'Runs palmar to the PIP joint and dorsal to the DIP joint.','Proximal phalanx and flexor sheath to the terminal tendon','Links the two joints, so the DIP joint tends to extend as the PIP joint extends',['lb_'+K[i],s+'trl_'+K[i]],'ORL Landsmeer',F[i])));
 [[1,2],[2,3],[3,4]].forEach(([a,b])=>att(`junct_${K[a]}_${K[b]}`,'Junctura tendinum','Band between neighboring extensor tendons, proximal to the MCP joints. Its form varies.',`EDC tendons of the ${F[a]} and ${F[b]}`,'Shares pull between the tendons and limits how far one finger extends alone',['edc_'+K[a],'edc_'+K[b]],'juncturae intertendinous connection',`${K[a]} to ${K[b]}`));
 
-/* ---------- sheaths, pulleys, retinacula ---------- */
+/* ---------- pulleys and synovial sheaths ---------- */
 layer='sheath';
 const pul={a1:['A1 pulley','Over the MCP joint.','Volar plate of the MCP joint','Holds the flexor tendons against the joint',['a2_','vp_mcp_']],a2:['A2 pulley','Over the proximal half of the proximal phalanx. The longest pulley.','Proximal phalanx','With A4, the main restraint against bowstringing',['a1_','a4_']],c1:['C1 pulley','Thin crossing fibers between A2 and A3.','Proximal phalanx','Folds as the finger bends',['a2_','a3_']],a3:['A3 pulley','Small ring over the PIP joint.','Volar plate of the PIP joint','Holds the tendons close at the PIP joint',['a2_','a4_','vp_pip_']],c2:['C2 pulley','Thin crossing fibers between A3 and A4.','Middle phalanx','Folds as the finger bends',['a3_','a4_']],a4:['A4 pulley','Over the middle of the middle phalanx.','Middle phalanx','With A2, the main restraint against bowstringing',['a2_','a3_']],c3:['C3 pulley','Thin crossing fibers between A4 and A5.','Middle phalanx','Folds as the finger bends',['a4_','a5_']],a5:['A5 pulley','Small ring over the DIP joint.','Volar plate of the DIP joint','Holds the profundus tendon close at the DIP joint',['a4_','vp_dip_']]};
 four.forEach(i=>{group=C[i]+' pulleys';for(const [k,p] of Object.entries(pul))att(k+'_'+K[i],p[0],p[1],p[2],p[3],[...p[4].map(s=>s+K[i]),(/a4|c3|a5/.test(k)?'fdp_':'fds_')+K[i]].slice(0,4),k[0]==='a'?'annular':'cruciate cruciform',F[i]);});
@@ -175,16 +172,7 @@ wrap('rb','Radial bursa','From proximal to the carpal tunnel into the thumb.','F
 wrap('fcrs','Flexor carpi radialis sheath','Beside the trapezium, outside the carpal tunnel.','FCR tendon',['fcr'],'FCR');
 group='Extensor compartment sheaths';
 [['APL and EPB tendons',['apl','epb'],'de Quervain'],['ECRL and ECRB tendons',['ecrl','ecrb'],''],['EPL tendon',['epl'],'Lister'],['EDC and EI tendons',['edc_long','ei'],''],['EDM tendon',['edm'],''],['ECU tendon',['ecu'],'']].forEach(([t,s,a],j)=>wrap(`c${j+1}s`,`${['First','Second','Third','Fourth','Fifth','Sixth'][j]} dorsal compartment sheath`,['Over the radial styloid.','Radial to Lister’s tubercle.','Ulnar to Lister’s tubercle.','Over the ulnar half of the distal radius.','Over the distal radioulnar joint.','Beside the ulnar styloid.'][j],t,[...s,'er'],a+' extensor tenosynovium'));
-group='Retinacula and fascia';
-att('tcl','Flexor retinaculum','Roof of the carpal tunnel (transverse carpal ligament).','Scaphoid tubercle and trapezium ridge to the pisiform and hook of the hamate','Holds the flexor tendons in the carpal tunnel and gives origin to thenar and hypothenar muscles',['ub','pl','apb'],'TCL transverse carpal ligament carpal tunnel');
-att('er','Extensor retinaculum','Oblique band over the dorsal wrist.','Anterolateral radius to the triquetrum and pisiform','Holds the extensor tendons in six compartments',['c1s','c3s','c4s','c6s'],'');
-att('apo','Palmar aponeurosis','Fan of strong fascia under the skin of the palm.','Palmaris longus tendon and flexor retinaculum to the fingers','Anchors the skin and covers the flexor tendons, vessels and nerves',['pl','tlpa','nat'],'palmar fascia pretendinous');
-att('tlpa','Transverse fibers of the palmar aponeurosis','Cross the palm just proximal to the A1 pulleys (palmar aponeurosis pulley).','Vertical septa on either side of the flexor tendons','Act as a pulley proximal to A1',['apo','a1_long','nat'],'Skoog PA pulley superficial transverse ligament');
-att('nat','Natatory ligament','Crosses the finger webs under the skin (superficial transverse metacarpal ligament).','Skin of the webs and the sides of the flexor sheaths','Limits how far the fingers spread',['tlpa','apo'],'web');
 
-att('pcl','Palmar carpal ligament','Thin roof of the ulnar tunnel (Guyon’s canal).','Pisiform and FCU to the flexor retinaculum','Covers the ulnar nerve and artery at the wrist',['n_ulnar','a_ulnar','tcl'],'Guyon volar carpal ligament');
-att('commis_p','Proximal commissural ligament','Crosses the first web in line with the transverse fibers of the palmar aponeurosis.','Palmar aponeurosis to the thumb','Supports the skin of the first web; can tighten in Dupuytren’s disease',['tlpa','commis_d'],'first web Dupuytren');
-att('commis_d','Distal commissural ligament','Crosses the edge of the first web in line with the natatory ligament.','Natatory ligament to the thumb','Supports the edge of the first web; can tighten in Dupuytren’s disease',['nat','commis_p'],'first web Dupuytren');
 group='Vincula';
 four.forEach(i=>add('vinc_'+K[i],'Vincula of the flexor tendons','Thin folds: a short and a long one to each tendon. Their pattern varies.',{Carry:'Vessels from the digital arteries to the FDS and FDP tendons'},['fdp_'+K[i],'fds_'+K[i],'a_arch_'+K[i]],'vinculum breve longum VBP VLP VBS VLS',F[i]));
 
@@ -223,6 +211,9 @@ group='Pisiform ligaments';
 lig('pisohamate','Pisohamate ligament','Continues the pull of the FCU tendon.','Pisiform','Hook of the hamate','Anchors the pisiform; floor of the ulnar tunnel at the wrist',['fcu','pisometacarpal'],'Guyon');
 lig('pisometacarpal','Pisometacarpal ligament','Continues the pull of the FCU tendon.','Pisiform','Palmar base of the fifth metacarpal','Anchors the pisiform',['fcu','pisohamate'],'');
 lig('pisotriquetral','Pisotriquetral ligaments','Bind the pisiform to the bone beneath it.','Pisiform','Palmar triquetrum','Steady the pisiform when FCU pulls',['pisohamate',c('Pisiform'),c('Triquetrum')],'');
+group='Carpal and ulnar tunnels';
+att('tcl','Flexor retinaculum','Roof of the carpal tunnel (transverse carpal ligament).','Scaphoid tubercle and trapezium ridge to the pisiform and hook of the hamate','Holds the flexor tendons in the carpal tunnel and gives origin to thenar and hypothenar muscles',['ub','pl','apb'],'TCL transverse carpal ligament carpal tunnel');
+att('pcl','Palmar carpal ligament','Thin roof of the ulnar tunnel (Guyon’s canal).','Pisiform and FCU to the flexor retinaculum','Covers the ulnar nerve and artery at the wrist',['n_ulnar','a_ulnar','tcl'],'Guyon volar carpal ligament');
 group='Thumb CMC joint';
 lig('aol','Anterior oblique ligament','Also called the beak ligament.','Palmar trapezium','Palmar ulnar base (beak) of the first metacarpal','Steadies the palmar side of the joint',['ucl_cmc_thumb','drl'],'AOL beak volar trapeziometacarpal basal joint');
 lig('ucl_cmc_thumb','Ulnar collateral ligament, CMC joint','Ulnar to the anterior oblique ligament.','Trapezium ridge and flexor retinaculum','Palmar ulnar base of the first metacarpal','Steadies the ulnar palmar side of the joint',['aol','iml'],'UCL trapeziometacarpal basal joint',F[0]);
@@ -245,14 +236,31 @@ five.forEach(i=>{group=C[i]+' joints';if(i)lig('checkrein_'+K[i],'Checkrein liga
     lig(s+'cl'+t,`${S} collateral ligament, ${J} joint`,'Proper collateral ligament.',`${S} side of the ${a}${j==='mcp'?', dorsal to the axis of rotation':''}`,`Palmar part of the ${s==='r'?'radial':'ulnar'} base of the ${b}`,j==='mcp'?'Stabilizes the joint from side to side; tightens as the joint bends':'Stabilizes the joint from side to side',[s+'acl'+t,(s==='r'?'ucl':'rcl')+t,'vp'+t],s.toUpperCase()+'CL PCL proper',F[i]);
     lig(s+'acl'+t,`Accessory ${S.toLowerCase()} collateral ligament, ${J} joint`,'Lies palmar to the proper collateral ligament.',`${S} side of the ${a}`,'Edge of the volar plate','Stabilizes the joint from side to side when it is straight',[s+'cl'+t,'vp'+t],s.toUpperCase()+'CL ACL accessory',F[i]);}}});
 
+group='Extensor mechanism ligaments';
+four.forEach(i=>att('tri_'+K[i],'Triangular ligament','Thin sheet over the middle phalanx.','Between the two lateral bands, distal to the central slip','Stops the lateral bands sliding palmarward',['lb_'+K[i],'edc_'+K[i]],'',F[i]));
+[['r','radial'],['u','ulnar']].forEach(([s,S])=>four.forEach(i=>att(s+'trl_'+K[i],`Transverse retinacular ligament, ${S}`,'Short band at the side of the PIP joint.','Flexor sheath at the PIP joint to the edge of the lateral band','Stops the lateral band sliding dorsally',['lb_'+K[i],s+'orl_'+K[i],'a3_'+K[i]],'TRL',F[i])));
+[['r','radial'],['u','ulnar']].forEach(([s,S])=>four.forEach(i=>att(s+'orl_'+K[i],`Oblique retinacular ligament, ${S}`,'Runs palmar to the PIP joint and dorsal to the DIP joint.','Proximal phalanx and flexor sheath to the terminal tendon','Links the two joints, so the DIP joint tends to extend as the PIP joint extends',['lb_'+K[i],s+'trl_'+K[i]],'ORL Landsmeer',F[i])));
+group='Finger webs';
+att('nat','Natatory ligament','Crosses the finger webs under the skin (superficial transverse metacarpal ligament).','Skin of the webs and the sides of the flexor sheaths','Limits how far the fingers spread',['tlpa','apo'],'web');
+att('commis_p','Proximal commissural ligament','Crosses the first web in line with the transverse fibers of the palmar aponeurosis.','Palmar aponeurosis to the thumb','Supports the skin of the first web; can tighten in Dupuytren’s disease',['tlpa','commis_d'],'first web Dupuytren');
+att('commis_d','Distal commissural ligament','Crosses the edge of the first web in line with the natatory ligament.','Natatory ligament to the thumb','Supports the edge of the first web; can tighten in Dupuytren’s disease',['nat','commis_p'],'first web Dupuytren');
 group='Skin ligaments of the fingers';
 four.forEach(i=>{
  lig('cleland_'+K[i],'Cleland’s ligaments','Dorsal to the digital nerve and artery. Four bundles on each side, at the PIP and DIP joints.','Phalanges and joint capsules beside the PIP and DIP joints','Skin at the side of the finger','Hold the skin and the nerve and artery in place as the finger bends',['grayson_'+K[i],`n_pd_${K[i]}_r`,i===1?'a_radialis_indicis':`a_pd_${K[i]}_r`],'neurovascular bundle cutaneous',F[i]);
  lig('grayson_'+K[i],'Grayson’s ligaments','Palmar to the digital nerve and artery. Thin and easily torn.','Flexor sheath','Skin at the side of the finger','Hold the nerve and artery in place and keep them from bowstringing',['cleland_'+K[i],`n_pd_${K[i]}_r`,'a4_'+K[i]],'neurovascular bundle cutaneous',F[i]);});
 group='Fingertip ligaments';
 five.forEach(i=>{
- lig('lil_'+K[i],'Lateral interosseous ligaments','A cord on each side of the distal phalanx, bridging its narrow waist.','Side of the base of the distal phalanx','Side of its tuft','Vessels and nerves to the nail bed pass beneath them',[ph('Distal',i),'nail_bed_'+K[i],'a_arch_'+K[i]],'rima ungulam distal phalanx',F[i]);
- lig('septa_'+K[i],'Fibrous septa of the pulp','Strands that divide the pulp fat into small compartments.','Palmar side of the distal phalanx','Skin of the pulp','Keep the pulp firm for grip. A felon is an infection within these compartments.',[ph('Distal',i),'nail_hypo_'+K[i]],'felon fingertip',F[i]);});
+ lig('lil_'+K[i],'Lateral interosseous ligaments','A cord on each side of the distal phalanx, bridging its narrow waist.','Side of the base of the distal phalanx','Side of its tuft','Vessels and nerves to the nail bed pass beneath them',[ph('Distal',i),'nail_bed_'+K[i],'a_arch_'+K[i]],'rima ungulam distal phalanx',F[i]);});
+
+/* ---------- fascia ---------- */
+layer='fascia';
+group='Palm';
+att('apo','Palmar aponeurosis','Fan of strong fascia under the skin of the palm.','Palmaris longus tendon and flexor retinaculum to the fingers','Anchors the skin and covers the flexor tendons, vessels and nerves',['pl','tlpa','nat'],'palmar fascia pretendinous');
+att('tlpa','Transverse fibers of the palmar aponeurosis','Cross the palm just proximal to the A1 pulleys (palmar aponeurosis pulley).','Vertical septa on either side of the flexor tendons','Act as a pulley proximal to A1',['apo','a1_long','nat'],'Skoog PA pulley superficial transverse ligament');
+group='Dorsal wrist';
+att('er','Extensor retinaculum','Oblique band over the dorsal wrist.','Anterolateral radius to the triquetrum and pisiform','Holds the extensor tendons in six compartments',['c1s','c3s','c4s','c6s'],'');
+group='Fingertips';
+five.forEach(i=>lig('septa_'+K[i],'Fibrous septa of the pulp','Strands that divide the pulp fat into small compartments.','Palmar side of the distal phalanx','Skin of the pulp','Keep the pulp firm for grip. A felon is an infection within these compartments.',[ph('Distal',i),'nail_hypo_'+K[i]],'felon fingertip',F[i]));
 
 /* ---------- joint capsules ---------- */
 layer='capsule';

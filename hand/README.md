@@ -23,9 +23,10 @@ House style: American spelling, "long finger" and "small finger" (never middle o
 | Veins | 26 | Modeled |
 | Bones | 33 | Atlas (Z-Anatomy and BodyParts3D), with the wrist repositioned. Sesamoids from Open3DModel |
 | Muscles | 32 | Atlas, refitted. Palmar interossei from Open3DModel. Palmaris brevis modeled for this app |
-| Tendons | 66 | Atlas, refitted, with the FDS division remodeled and the terminal extensor and FDP insertions corrected. Hoods, lateral bands and juncturae from Open3DModel. Sagittal, triangular and retinacular bands modeled |
-| Sheaths | 62 | Pulleys, synovial sheaths, retinacula and fascial bands modeled. Palmar aponeurosis from the atlas |
-| Ligaments | 132 | Finger, thumb, wrist and skin ligaments modeled. Metacarpal and pisotriquetral ligaments from Open3DModel. Pisohamate and pisometacarpal ligaments from the atlas |
+| Tendons | 46 | Atlas, refitted, with the FDS division remodeled and the terminal extensor and FDP insertions corrected. Hoods, lateral bands and juncturae from Open3DModel. Sagittal bands modeled |
+| Sheaths | 54 | Pulleys, synovial sheaths and vincula, modeled |
+| Fascia | 8 | Palmar aponeurosis from the atlas. Its transverse fibers, the extensor retinaculum and the pulp septa modeled |
+| Ligaments | 152 | Finger, thumb, wrist, web and skin ligaments, the flexor retinaculum and the ligaments of the extensor mechanism modeled. Metacarpal and pisotriquetral ligaments from Open3DModel. Pisohamate and pisometacarpal ligaments from the atlas |
 | Capsules | 16 | Open3DModel. Thumb base modeled |
 
 "Modeled" means built on this hand's bones and tendons from published descriptions, which the app's About panel links. Those shapes have not been checked against a specimen.

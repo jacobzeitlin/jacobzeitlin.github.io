@@ -36,6 +36,10 @@ def allparts():
     return Q
 
 
+# the layer a structure is shown in, where that differs from 'built', the layer the other scripts know it by
+SHOWN = {r'tcl|pcl|nat|commis_[pd]|(tri|[ru]trl|[ru]orl)_\w+': 'ligament', r'apo|tlpa|er|septa_\w+': 'fascia'}
+
+
 def everything():
     """allparts() and what is built round it: capsules and small ligaments, nerves, vessels, nails, landmarks"""
     P = allparts()
@@ -44,6 +48,9 @@ def everything():
         for k, q in (o[0] if isinstance(o, tuple) else o).items():
             assert k not in P, k
             P[k] = dict(q)
+    for k in P:
+        P[k]['built'] = P[k]['layer']
+        P[k]['layer'] = next((l for r, l in SHOWN.items() if re.fullmatch(r, k)), P[k]['layer'])
     return P
 
 

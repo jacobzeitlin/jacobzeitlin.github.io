@@ -27,6 +27,7 @@ header>*{pointer-events:auto}
 #layers button{width:68px;min-height:44px;padding:0;background:none;border-radius:12px;display:grid;justify-items:center;align-content:center;gap:4px;font-size:12px;line-height:1;font-weight:600;color:#9dbbba}
 #layers.two{grid-template-columns:1fr 1fr}
 #layers.two button{width:58px;font-size:11px}
+@media(max-height:600px) and (orientation:portrait){#layers.two button{min-height:39px}}      /* seven rows still clear a tall panel */
 #layers i{width:18px;height:18px;border-radius:50%;border:2px solid var(--c);opacity:.75}
 #layers [data-on=true]{color:var(--ink)}
 #layers [data-on=true] i{background:var(--c);opacity:1}

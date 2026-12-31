@@ -4,7 +4,8 @@ from base import *
 from multiprocessing import get_context
 
 R = load('final')
-K = [k for k in R if k != 'Skin']
+LN = ['muscle', 'tendon', 'sheath', 'ligament', 'capsule', 'bone', 'nerve', 'artery', 'vein', 'nail', 'landmark']
+K = sorted((k for k in R if k != 'Skin'), key=lambda k: (LN.index(R[k][2]), k))
 rng = np.random.default_rng(0)
 PX = 0.5
 
@@ -21,7 +22,6 @@ def sample(v, f, step=0.32):
 S = [sample(*R[k][:2]) for k in K]
 X = np.vstack(S)
 I = np.repeat(np.arange(len(K)), [len(s) for s in S])
-LN = ['muscle', 'tendon', 'sheath', 'ligament', 'capsule', 'bone', 'nerve', 'artery', 'vein', 'nail', 'landmark']
 L = np.array([LN.index(R[k][2]) for k in K])
 UNDER = np.isin(L, [LN.index('ligament'), LN.index('bone')])
 N = np.bincount(I, minlength=len(K))
