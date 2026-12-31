@@ -4,7 +4,7 @@ from base import *
 from multiprocessing import get_context
 
 R = load('final')
-K = [k for k in R if k not in ('Skin', 'Nails')]
+K = [k for k in R if k != 'Skin']
 rng = np.random.default_rng(0)
 PX = 0.5
 
@@ -21,8 +21,9 @@ def sample(v, f, step=0.32):
 S = [sample(*R[k][:2]) for k in K]
 X = np.vstack(S)
 I = np.repeat(np.arange(len(K)), [len(s) for s in S])
-LN = ['muscle', 'tendon', 'sheath', 'ligament', 'bone']
+LN = ['muscle', 'tendon', 'sheath', 'ligament', 'capsule', 'bone', 'nerve', 'artery', 'vein', 'nail', 'landmark']
 L = np.array([LN.index(R[k][2]) for k in K])
+UNDER = np.isin(L, [LN.index('ligament'), LN.index('bone')])
 N = np.bincount(I, minlength=len(K))
 ANG = np.arange(0, 360, 30)
 
@@ -33,8 +34,8 @@ def shot(a):
     z = -X[:, 0] * np.sin(t) + X[:, 2] * np.cos(t)
     g = np.floor((x + 200) / PX).astype(np.int64) * 4096 + np.floor((X[:, 1] + 200) / PX).astype(np.int64)
     out = []
-    for own in (None, 0, 1, 2, 3, 4):
-        m = np.ones(len(X), bool) if own is None else (L[I] == own) | (L[I] >= 3)
+    for own in (None, *range(len(LN))):
+        m = np.ones(len(X), bool) if own is None else (L[I] == own) | UNDER[I]
         idx = np.where(m)[0]
         o = np.lexsort((-z[idx], g[idx]))
         q = idx[o]

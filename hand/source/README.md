@@ -1,6 +1,6 @@
 # Building the model
 
-`build.sh` turns three sources into `../models/hand.glb`. It takes a few minutes on four cores and needs Python with `numpy`, `scipy`, `trimesh` 5, `fast-simplification` and `scikit-image`. The two extract steps also need `bpy` (Blender as a Python module).
+`build.sh` turns three sources into `../models/hand.glb`. It takes about four minutes on four cores and needs Python with `numpy`, `scipy`, `trimesh` 5, `fast-simplification` and `scikit-image`. The two extract steps also need `bpy` (Blender as a Python module).
 
 ## What to download first
 
@@ -22,12 +22,16 @@ Put these in `work/in/` (or set `HAND_WORK` to another folder). `work/` is ignor
 | `sheaths.py` | Retinacula, bursae and extensor compartment sheaths |
 | `hoods.py` | Extensor hoods, lateral bands, triangular and retinacular ligaments, juncturae |
 | `extras.py` | Metacarpal ligaments, sesamoids, palmaris brevis, natatory ligament, transverse palmar fibers |
-| `tidy.py` | Tucks the intrinsic tendons under the hoods |
+| `tidy.py` | Tucks the intrinsic tendons under the hoods, and corrects where the terminal extensor tendon and FDP insert |
 | `skin.py` | Moves the skin with the wrist and eases it outward so that nothing pokes through |
+| `nerves.py`, `arteries.py`, `veins.py` | Routes each nerve and vessel through points set on this hand, keeping clear of what was placed before it |
+| `nails.py` | Nail plate, lunula, matrix, folds, hyponychium, pulp septa, and the skin around the nail |
+| `small.py` | Joint capsules, Cleland's and Grayson's ligaments, vincula, checkreins, interosseous membrane and other small ligaments |
+| `marks.py` | Creases, Kaplan's cardinal line, finger lines, points that can be felt; prints the distances quoted in `structures.js` |
 | `assemble.py` | Simplifies, colors and writes the GLB (surface change under 0.15 mm) |
 | `views.py` | Finds the best viewing angle for each structure; `assemble.py` then runs again to store it |
 
-`base.py`, `shape.py`, `finger.py`, `digits.py`, `o3.py` and `allparts.py` are shared code. Lengths are in millimeters: x radial, y distal, z palmar.
+`base.py`, `shape.py`, `finger.py`, `digits.py`, `o3.py`, `around.py`, `route.py` and `allparts.py` are shared code. `check_nv.py` lists where nerves and vessels touch other structures. Lengths are in millimeters: x radial, y distal, z palmar.
 
 ## Wrist correction
 
