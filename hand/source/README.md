@@ -1,6 +1,6 @@
 # Building the model
 
-`build.sh` turns three sources into `../models/hand.glb`. It takes a few minutes on four cores and needs Python with `numpy`, `scipy`, `trimesh`, `rtree`, `fast-simplification` and `scikit-image`. The two extract steps also need `bpy` (Blender as a Python module).
+`build.sh` turns three sources into `../models/hand.glb`. It takes a few minutes on four cores and needs Python with `numpy`, `scipy`, `trimesh` 5, `fast-simplification` and `scikit-image`. The two extract steps also need `bpy` (Blender as a Python module).
 
 ## What to download first
 
