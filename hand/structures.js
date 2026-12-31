@@ -50,7 +50,7 @@ mus('epl_m','Extensor pollicis longus','Muscle belly, distal end shown.','Ulna a
 layer='tendon';
 const ten=(id,name,line,Insertion,Action,Nerve,extra,see,also,finger)=>add(id,name,line,{Insertion,Action,...extra,Nerve},see,also,finger);
 group='Flexor tendons';
-four.forEach(i=>ten('fds_'+K[i],'Flexor digitorum superficialis tendon','Splits around the profundus tendon and rejoins dorsal to it (Camper’s chiasm).','Palmar sides of the middle phalanx, by two slips','Flexes the PIP joint','Median nerve',{},['fdp_'+K[i],'fds_m','a2_'+K[i]],'FDS sublimis decussation',F[i]));
+four.forEach(i=>ten('fds_'+K[i],'Flexor digitorum superficialis tendon','Splits around the profundus tendon and rejoins dorsal to it (Camper’s chiasm).','Palmar sides of the middle phalanx, by two slips','Flexes the PIP joint','Median nerve',{},['fdp_'+K[i],'fds_m','a2_'+K[i]],'FDS sublimis decussation Camper',F[i]));
 four.forEach(i=>ten('fdp_'+K[i],'Flexor digitorum profundus tendon','Passes through the division of the superficialis tendon.','Palmar base of the distal phalanx','Flexes the DIP joint and helps at the PIP and MCP joints',i<3?AIN:'Ulnar nerve',{},['fds_'+K[i],'fdp_m','lum'+i],'FDP',F[i]));
 ten('fpl','Flexor pollicis longus tendon','Runs through the carpal tunnel and between the two sesamoids of the thumb.','Palmar base of the thumb’s distal phalanx','Flexes the thumb IP joint',AIN,{},['fpl_m','ob_thumb','rb'],'FPL');
 ten('fcr','Flexor carpi radialis tendon','Runs beside the trapezium in its own tunnel, outside the carpal tunnel.','Palmar base of the second metacarpal, often the third too','Flexes and radially deviates the wrist','Median nerve',{},['fcrs',mc(1),c('Trapezium')],'FCR');

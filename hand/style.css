@@ -43,7 +43,7 @@ footer h2{font-size:20px;line-height:1.2;text-wrap:balance}
 #status{position:absolute;inset:44% 24px auto;text-align:center;font-size:17px}
 #status:empty{display:none}
 
-dialog{border:0;background:var(--ink);color:#12333a;border-radius:20px}
+dialog{color-scheme:light;border:0;background:var(--ink);color:#12333a;border-radius:20px}
 dialog::backdrop{background:#04191dcc}
 dialog h2{font-size:22px;line-height:1.2}
 #about{width:min(480px,calc(100vw - 32px));max-height:84dvh;overflow-y:auto;padding:22px;-webkit-user-select:text;user-select:text}
@@ -74,14 +74,19 @@ dialog h2{font-size:22px;line-height:1.2}
 #none{padding:20px 0}
 
 @media(max-width:350px){#layers button{width:56px;min-height:44px;font-size:11px}}
-@media(orientation:landscape) and (max-height:520px){
+/* sideways phone, or a computer or tablet: the panel sits in the corner and the hand beside it */
+@media(orientation:landscape) and (max-height:520px),(orientation:landscape) and (min-width:900px){
  header{right:auto;width:calc(420px + var(--l));padding-right:120px;padding-bottom:44px;background:radial-gradient(farthest-side at 0 0,#0d4148fa 62%,#0d414800)}
- body:has(#details:not([hidden])) header{visibility:hidden}
- #layers button{min-height:44px}
  .bar button{padding:0 10px}
- footer{inset:auto auto 0 0;width:calc(300px + var(--l));border-radius:0 20px 0 0;padding-right:16px}
- #restore{left:calc(100% + 12px);bottom:calc(var(--b) + 12px)}
- footer{max-height:100dvh;grid-template-rows:minmax(0,1fr) auto}
+ footer{inset:auto auto 0 0;width:calc(300px + var(--l));border-radius:0 20px 0 0;padding-right:16px;max-height:100dvh;grid-template-rows:minmax(0,1fr) auto}
  #info{display:flex;flex-direction:column;min-height:0}
  #details{max-height:none;min-height:64px}
+ #restore{left:calc(100% + 12px);bottom:calc(var(--b) + 12px)}
+}
+@media(orientation:landscape) and (max-height:520px){
+ #layers button{min-height:44px}
+ body:has(#details:not([hidden])) header{visibility:hidden}
+}
+@media(orientation:landscape) and (min-width:900px) and (min-height:521px){
+ footer{width:calc(360px + var(--l));max-height:calc(100dvh - 90px)}
 }

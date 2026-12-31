@@ -222,13 +222,13 @@ document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => goHome(b
 /* ---------- list of structures ---------- */
 const shut = e => { $('finder').close(); if (e.detail) document.activeElement?.blur(); };         // after a tap, leave no focus ring on the button that opened the list
 const plain = s => s.toLowerCase().replace(/[^a-z0-9]+/g, ' '), entries = Object.entries(structures);
-const words = Object.fromEntries(entries.map(([id, s]) => [id, ' ' + plain([label(id), s.also, s.group, layers.find(l => l[0] === s.layer)[1]].join(' '))]));
+const words = Object.fromEntries(entries.map(([id, s]) => [id, ' ' + plain(label(id) + ' ' + s.also) + ' '])), wider = Object.fromEntries(entries.map(([id, s]) => [id, words[id] + plain(s.group + ' ' + layers.find(l => l[0] === s.layer)[1]) + ' ']));
 const row = (id, note) => el('button', { onclick: e => { shut(e); choose(id, true); } }, label(id), ...(note ? [el('small', { textContent: note })] : []));
 function fill() {
   const q = plain($('q').value).trim().split(' ').filter(Boolean), list = $('list'); list.scrollTop = 0;
   if (q.length) {
     const score = id => { const t = plain(structures[id].name); return (t.startsWith(q[0]) ? 0 : 1) + (words[id].includes(' ' + q.join(' ') + ' ') ? 0 : 1); };
-    const hits = entries.filter(([id]) => q.every(w => words[id].includes(' ' + w))).map(([id]) => id).sort((a, b) => score(a) - score(b));
+    const find = W => entries.map(([id]) => id).filter(id => q.every(w => W[id].includes(' ' + w))).sort((a, b) => score(a) - score(b)), hits = find(words).length ? find(words) : find(wider);     // by name, or else by group
     return list.replaceChildren(...(hits.length ? hits.map(id => row(id, structures[id].group)) : [el('p', { id: 'none', textContent: 'No structure matches that. Try part of the name.' })]));
   }
   list.replaceChildren(...layers.flatMap(([k, name]) => {
