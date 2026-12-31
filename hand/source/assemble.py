@@ -2,17 +2,17 @@
 
 import gzip
 from base import *
-from allparts import allparts
+from allparts import everything
 
 DST = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', 'models', 'hand.glb')
 CUTY = -131.5  # forearm trim; every part is whole here
 lin = lambda *c: (np.array(c) / 255) ** 2.2 * 255
+lin3 = lambda c: (np.asarray(c, float) / 255) ** 2.2 * 255
 BONE, CART, MARROW = lin(219, 190, 138), lin(150, 190, 212), lin(178, 118, 74)
 MUS_, TEN, CUTM = lin(148, 54, 48), lin(217, 211, 193), lin(112, 34, 32)
-P = allparts()
-SK = load('skin')
+P = everything()
+SK = load('skin_n')
 Z = za()
-KEEP = dict(muscle=0.46, tendon=0.42, ligament=0.6, sheath=0.5, bone=0.9)
 
 
 def cartilage(k):
@@ -120,7 +120,7 @@ def trim(v, f, bone=False):
     return np.vstack(V), np.vstack(F_), np.concatenate(C_), np.concatenate(M_)
 
 
-TOL = dict(muscle=0.16, tendon=0.10, ligament=0.08, sheath=0.09, bone=0.05, skin=0.22)
+TOL = dict(muscle=0.16, tendon=0.10, ligament=0.08, sheath=0.09, bone=0.05, artery=0.05, vein=0.05, nerve=0.05, capsule=0.09, nail=0.03, landmark=0.04)
 
 
 def simplify(v, f, tol, lo=0.16):
@@ -153,6 +153,8 @@ def prepare(k):
     n0 = len(f)
     if v[:, 1].min() < CUTY - 6:
         v, f = cut(v, f, v[:, 1] - CUTY + 5)
+    if k[:11] == 'nail_plate_':  # its colors follow its grid
+        return k, order(v, f, normals(v, f), lin3(o['c'])), 0, n0
     v, f, err = simplify(v, f, TOL[L], 0.6 if L == 'bone' else 0.16)
     v, f, capm, mar = trim(v, f, L == 'bone')
     if L == 'bone' and k + '.r' in BONES:
@@ -173,6 +175,8 @@ def prepare(k):
         a = np.maximum(a, 1 - ramp(HOOD.query(v)[0], 0.5, 1.3)) if k[:3] in ('lum', 'dio', 'pio', 'adm') else a
         c = MUS_ + (TEN - MUS_) * a[:, None]
         c[capm] = CUTM
+    elif o.get('c') is not None and L in ('nail', 'landmark'):
+        c = np.repeat(lin3(o['c'][:1]), len(v), 0)
     n = normals(v, f)
     at = [n] + ([c] if c is not None else [])
     r = order(v, f, *at)
@@ -180,34 +184,6 @@ def prepare(k):
 
 
 HOOD = cKDTree(np.vstack([Surf(P[k]['v'], P[k]['f'], 0.4).p for k in P if k[:5] == 'hood_' or k[:3] == 'lb_']))
-
-
-def nails(nv, nf, S):
-    """nail plates laid on the finished skin: a little proud of it, with the rim tucked under"""
-    from trimesh.remesh import subdivide
-
-    k, l = comps(len(nv), nf)
-    out = []
-    for j in range(k):
-        g = nf[l[nf[:, 0]] == j]
-        if len(g) < 40:
-            continue
-        v, f = subdivide(*compact(nv, g))[:2]
-        e = cKDTree(v[np.unique(rim(f))]).query(v)[0]
-        goal = -0.12 + 0.47 * ramp(e, 0, 1.1)
-        for _ in range(5):
-            d, i = S.t.query(v, k=24)
-            w = 1 / (d + 0.25)
-            w = (w / w.sum(1, keepdims=True))[..., None]
-            n = (S.n[i] * w).sum(1)
-            n /= np.linalg.norm(n, axis=1, keepdims=True)
-            v = v + n * (goal - (((v[:, None] - S.p[i]) * w).sum(1) * n).sum(1))[:, None]
-        a = S.q(v)[0]
-        print(
-            'nail', len(v), 'above skin: rim %.2f, plate min %.2f med %.2f max %.2f' % (np.median(a[e < 0.1]), a[e > 1.1].min(), np.median(a[e > 1.1]), a.max())
-        )
-        out.append((v, f))
-    return merge(out)
 
 
 def unmove(v):
@@ -226,21 +202,11 @@ if __name__ == '__main__':
 
     with get_context('fork').Pool(4) as pool:
         R = {k: (r, e, n) for k, r, e, n in pool.imap_unordered(prepare, sorted(P, key=lambda k: -len(P[k]['f'])), chunksize=2)}
-    sv, sf = SK['skin']
+    sv, sf = SK
     sv, sf = cut(sv, sf, sv[:, 1] - CUTY)
     sv, sf = decimate(sv, sf, 38000)
     sv, sf = orient(*compact(sv, sf))
-    R['Skin'] = (order(sv, sf, normals(sv, sf)), 0, len(SK['skin'][1]))
-    S = Surf(sv, sf, 0.3)
-    nv, nf = nails(*SK['nails'], S)
-    nn = normals(nv, nf)
-    k_, l_ = comps(len(nv), nf)
-    for j in range(k_):  # every nail plate faces outward
-        m = l_ == j
-        o = S.n[S.q(nv[m])[1]].mean(0)
-        if nn[m].mean(0) @ o < 0:
-            nf[m[nf[:, 0]]] = nf[m[nf[:, 0]]][:, ::-1]
-    R['Nails'] = (order(*compact(nv, nf), normals(*compact(nv, nf))), 0, len(nf))
+    R['Skin'] = (order(sv, sf, normals(sv, sf)), 0, len(SK[1]))
     lo = np.min([r[0].min(0) for r, *_ in R.values()], 0)
     hi = np.max([r[0].max(0) for r, *_ in R.values()], 0)
     mid = (lo + hi) / 2
@@ -274,8 +240,8 @@ if __name__ == '__main__':
         J['accessors'].append(dict(bufferView=len(J['bufferViews']) - 1, componentType=ctype, count=len(a), type=typ, **kw))
         return len(J['accessors']) - 1
 
-    LO = ['muscle', 'tendon', 'sheath', 'ligament', 'bone']
-    keys = sorted(P, key=lambda k: (LO.index(P[k]['layer']), k)) + ['Skin', 'Nails']
+    LO = ['muscle', 'tendon', 'sheath', 'ligament', 'capsule', 'bone', 'nerve', 'artery', 'vein', 'nail', 'landmark']
+    keys = sorted(P, key=lambda k: (LO.index(P[k]['layer']), k)) + ['Skin']
     tot = {}
     for k in keys:
         r = R[k][0]
@@ -293,7 +259,7 @@ if __name__ == '__main__':
             c = np.full((len(v), 4), 255, 'u1')
             c[:, :3] = np.round(np.clip(r[3], 0, 255))
             at['COLOR_0'] = add(c, 5121, 'VEC4', 34962, 4, normalized=True)
-        L = P[k]['layer'] if k in P else {'Skin': 'skin', 'Nails': 'nail'}[k]
+        L = P[k]['layer'] if k in P else 'skin'
         by = P[k]['by'] if k in P else 'atlas'
         J['meshes'].append(dict(primitives=[dict(attributes=at, indices=add(f.astype('<u2').reshape(-1), 5123, 'SCALAR', 34963))]))
         J['nodes'].append(dict(name=k, mesh=len(J['meshes']) - 1, extras=dict(layer=L, by=by, **({'view': VIEW[k]} if k in VIEW else {}))))

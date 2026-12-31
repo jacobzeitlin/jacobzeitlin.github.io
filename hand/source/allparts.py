@@ -1,4 +1,4 @@
-"""Every structure except skin and nails: id -> dict(layer, v, f, by[, t]).  by: atlas (Z-Anatomy / BodyParts3D geometry, refitted), o3 (Open3DModel), model (built for this app from published anatomy)"""
+"""Every structure except the skin: id -> dict(layer, v, f, by[, t]).  by: atlas (Z-Anatomy / BodyParts3D geometry, refitted), o3 (Open3DModel), model (built for this app from published anatomy)"""
 
 import re
 from base import *
@@ -14,7 +14,7 @@ def allparts():
     P['pq'] = dict(layer='muscle', v=R['pq'][0], f=R['pq'][1], by='atlas')
     P['apo'] = dict(layer='sheath', v=APO[0], f=APO[1], by='atlas')
     for k, o in load('raw_intrinsic').items():
-        P[k] = dict(layer='muscle', v=o[0], f=o[1], t=o[2], by='atlas')
+        P[k] = dict(layer='muscle', v=o[0], f=o[1], t=o[2], by='o3' if k[:3] == 'pio' else 'atlas')
     for n in ('dparts', 'wrist', 'sheaths', 'hoods', 'extras'):
         for k, o in load(n).items():
             assert k not in P, k
@@ -36,10 +36,21 @@ def allparts():
     return Q
 
 
+def everything():
+    """allparts() and what is built round it: capsules and small ligaments, nerves, vessels, nails, landmarks"""
+    P = allparts()
+    for n in ('small', 'nerves', 'arteries', 'veins', 'nails', 'marks'):
+        o = load(n)
+        for k, q in (o[0] if isinstance(o, tuple) else o).items():
+            assert k not in P, k
+            P[k] = dict(q)
+    return P
+
+
 if __name__ == '__main__':
     import collections
 
-    P = allparts()
+    P = everything()
     L = collections.defaultdict(lambda: [0, 0])
     for k, o in P.items():
         L[o['layer'], o['by']][0] += 1

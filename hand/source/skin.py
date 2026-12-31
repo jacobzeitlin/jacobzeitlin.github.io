@@ -68,6 +68,21 @@ def push(sv, clear=0.9, reach=9.0):
 for k in range(4):
     sv, g = push(sv)
     print('pushed', (g > 0.05).mean().round(3), g.max().round(2))
+# fingertips: the thumb's dorsal skin lay 5 mm off the bone, and the pulp of the long and small fingers ended 1.5 mm past it
+from finger import Finger
+
+for i, thin, more in ((0, 2.0, 0), (2, 0, 1.6), (4, 0, 1.6)):
+    F_ = Finger(i, stop=1.3)
+    b = F_.L[-1].v
+    w = np.linalg.svd(b - b.mean(0), full_matrices=False)[2][0]
+    j = F_.k(F_.joint[-1] + 8)
+    w *= np.sign(w @ F_.U[j])
+    t0, t1 = (b @ w).min(), (b @ w).max()
+    d_, k = cKDTree(F_.C).query(sv)
+    near = d_ < 14
+    t = sv @ w
+    dors = ramp((b.mean(0) - sv) @ F_.Q[j], -1.0, 6.0)
+    sv = sv + (near * thin * ramp(t, t0 - 7, t0 + 4) * dors)[:, None] * F_.Q[j] + (near * more * ramp(t, t1 - 6, t1 + 0.5))[:, None] * w
 S = report(sv, 'after')
 # nails ride out with the skin, then sit just proud of it except round the rim, which stays under the nail folds
 s0 = blend(W(R['skin'][0]), -45, 12)

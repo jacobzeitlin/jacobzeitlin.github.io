@@ -1,6 +1,8 @@
 """Small muscles of the hand: move with the hand; separated into individual muscles."""
 
+import trimesh
 from muscles import *
+from o3 import o3, weld
 
 
 def hand(name, budget, field=True, least=30):
@@ -43,16 +45,26 @@ for id, (n, b) in {
 for id, n, k, b in (
     ('lum', 'Lumbrical muscles of hand.r', 4, 7000),
     ('dio', 'Dorsal interossei muscles of hand.r', 4, 9000),
-    ('pio', 'Palmar interossei muscles.r', 3, 4200),
 ):
-    v, f, t = hand(n, b, id != 'pio')
+    v, f, t = hand(n, b)
     ps = sorted(pieces(v, f, k), key=lambda p: -v[p][:, 0].mean())  # radial to ulnar
     for j, p in enumerate(ps, 1):
         a, g, s = sub(v, f, t, p)
-        if s is None:
-            y = a[:, 1]
-            s = ramp(y, np.quantile(y, 0.70), np.quantile(y, 0.95))  # the atlas marks no tendon here: distal end only
         R[f'{id}{j}'] = (move(a), g, s)
+# the palmar interossei come from Open3DModel: they arise along most of the metacarpal and reach the hood, where the atlas's stop short at both ends
+bo = [Surf(*b) for k, b in bones().items() if 'metacarpal' in k or 'roximal phalanx' in k]
+O = o3()
+for j, n in enumerate(('1st', '2nd', '3rd'), 1):
+    v, f = O[n + ' palmar interosseus of hand'][:2]
+    v, f = weld(v, f)
+    v, f = trimesh.remesh.subdivide(v, f)[:2]
+    v, f = orient(smooth(v, f, 6), f)
+    for _ in range(6):  # off the bones
+        for s in bo:
+            d, i = s.q(v)
+            v = v + s.n[i] * np.clip(0.12 - d, 0, 1.0)[:, None] * (d < 0.12)[:, None]
+    y = v[:, 1]
+    R[f'pio{j}'] = (v, f, ramp(y, np.quantile(y, 0.60), np.quantile(y, 0.90)))
 for k, (v, f, t) in R.items():
     d = bone_sd(v)[0]
     print(

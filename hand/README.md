@@ -3,8 +3,8 @@
 Interactive 3D hand for iPhone and other phones. Static files, no build step: serve this folder from any path (all links are relative).
 
 - `index.html`, `style.css`, `app.js`: the viewer
-- `structures.js`: name, description and related structures for each of the 292 parts, keyed by node name in the model
-- `models/hand.glb`: the model, one named node per structure, plus skin and nails
+- `structures.js`: name, description and related structures for each of the 510 parts, keyed by node name in the model
+- `models/hand.glb`: the model, one named node per structure, plus the skin
 - `vendor/three.min.js`: three.js 0.187.0, only the parts used (made from `source/three-entry.js`)
 - `source/`: the scripts that build the model, see [source/README.md](source/README.md)
 
@@ -16,17 +16,25 @@ House style: American spelling, "long finger" and "small finger" (never middle o
 
 | Layer | Parts | Where the shapes come from |
 |---|---|---|
+| Landmarks | 30 | Creases, reference lines, points that can be felt and the anatomic snuffbox, all drawn on this hand's skin |
+| Nails | 40 | Eight parts per digit, modeled |
+| Nerves | 37 | Modeled |
+| Arteries | 36 | Modeled |
+| Veins | 26 | Modeled |
 | Bones | 33 | Atlas (Z-Anatomy and BodyParts3D), with the wrist repositioned. Sesamoids from Open3DModel |
-| Muscles | 32 | Atlas, refitted. Palmaris brevis modeled for this app |
-| Tendons | 66 | Atlas, refitted, with the FDS division remodeled. Hoods, lateral bands and juncturae from Open3DModel. Sagittal, triangular and retinacular bands modeled |
-| Sheaths | 55 | Pulleys, synovial sheaths, retinacula and fascial bands modeled. Palmar aponeurosis from the atlas |
-| Ligaments | 106 | Finger, thumb and wrist ligaments modeled. Metacarpal ligaments from Open3DModel. Pisiform ligaments from the atlas |
+| Muscles | 32 | Atlas, refitted. Palmar interossei from Open3DModel. Palmaris brevis modeled for this app |
+| Tendons | 66 | Atlas, refitted, with the FDS division remodeled and the terminal extensor and FDP insertions corrected. Hoods, lateral bands and juncturae from Open3DModel. Sagittal, triangular and retinacular bands modeled |
+| Sheaths | 62 | Pulleys, synovial sheaths, retinacula and fascial bands modeled. Palmar aponeurosis from the atlas |
+| Ligaments | 132 | Finger, thumb, wrist and skin ligaments modeled. Metacarpal and pisotriquetral ligaments from Open3DModel. Pisohamate and pisometacarpal ligaments from the atlas |
+| Capsules | 16 | Open3DModel. Thumb base modeled |
 
 "Modeled" means built on this hand's bones and tendons from published descriptions, which the app's About panel links. Those shapes have not been checked against a specimen.
 
 Each node in the GLB carries `extras`: `layer`, `by` (`atlas`, `o3` or `model`) and `view`, the turn in degrees about the long axis that shows it best (0 is palmar, 180 dorsal). Positions are in units of 10 mm: x radial, y distal, z palmar.
 
-Not included: arteries, veins, nerves, joint capsules, Cleland's and Grayson's ligaments, and some smaller or variable ligaments. The atlas's skin creases were smoothed away.
+Nerves, arteries and veins are routed on this hand rather than copied from Open3DModel, whose palmar arches lie about 11 to 15 mm proximal to published averages ([McLean 2008](https://doi.org/10.1097/01.prs.0000293863.45614.f9)).
+
+Not included: lymphatics, the smallest vessels and nerve branches, and anatomic variants. The atlas's own skin creases were smoothed away; the named ones are drawn as landmarks.
 
 ## Licenses
 
@@ -34,5 +42,5 @@ Not included: arteries, veins, nerves, joint capsules, Cleland's and Grayson's l
   - [Z-Anatomy](https://github.com/Z-Anatomy/Models-of-human-anatomy) (Gauthier Kervyn, Marcin Zielinski), revision `eac6a02`, retrieved 31 December 2026, CC BY-SA 4.0
   - [Open3DModel](https://anatomytool.org/open3dmodel) (Leiden University Medical Center and partners), CC BY-SA 4.0. Its muscle textures are based on non-commercial work and are not used here.
   - BodyParts3D, © The Database Center for Life Science, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
-  - Changes: right hand extracted, wrist repositioned, tendons and muscles refitted, new structures added, surfaces simplified and recolored
+  - Changes: right hand extracted, wrist repositioned, tendons and muscles refitted, new structures added, nails replaced, surfaces simplified and recolored
 - three.js is MIT licensed, see `vendor/three-LICENSE.txt`.

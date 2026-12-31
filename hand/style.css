@@ -24,7 +24,9 @@ header>*{pointer-events:auto}
 
 /* layers: one button each, the dot is the color used in the model */
 #layers{position:absolute;right:calc(var(--r) + 8px);top:50%;transform:translateY(-50%);display:grid;background:#08313ae0;border-radius:16px;padding:4px}
-#layers button{width:62px;min-height:46px;padding:0;background:none;border-radius:12px;display:grid;justify-items:center;align-content:center;gap:4px;font-size:12px;line-height:1;font-weight:600;color:#9dbbba}
+#layers button{width:68px;min-height:44px;padding:0;background:none;border-radius:12px;display:grid;justify-items:center;align-content:center;gap:4px;font-size:12px;line-height:1;font-weight:600;color:#9dbbba}
+#layers.two{grid-template-columns:1fr 1fr}
+#layers.two button{width:58px;font-size:11px}
 #layers i{width:18px;height:18px;border-radius:50%;border:2px solid var(--c);opacity:.75}
 #layers [data-on=true]{color:var(--ink)}
 #layers [data-on=true] i{background:var(--c);opacity:1}
@@ -46,7 +48,6 @@ footer h2{font-size:20px;line-height:1.2;text-wrap:balance}
 #see{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 #see:empty,#facts:empty{display:none}
 #see button{background:var(--key);border-radius:22px;padding:4px 14px;font-size:15px;line-height:1.2;text-align:left}
-#source{color:var(--soft);font-size:14px;margin-top:12px}
 #status{position:absolute;inset:44% 24px auto;text-align:center;font-size:17px}
 #status:empty{display:none}
 
@@ -80,7 +81,7 @@ dialog h2{font-size:22px;line-height:1.2}
 #list small{display:block;font-size:14px;color:#3d5b60;margin-top:2px}
 #none{padding:20px 0}
 
-@media(max-width:350px){#layers button{width:56px;min-height:44px;font-size:11px}}
+@media(max-width:350px){#layers button,#layers.two button{width:58px;font-size:10.5px}}
 /* sideways phone, or a computer or tablet: the panel sits in the corner and the hand beside it */
 @media(orientation:landscape) and (max-height:520px),(orientation:landscape) and (min-width:800px){
  header{right:auto;width:calc(420px + var(--l));padding-right:120px;padding-bottom:44px;background:radial-gradient(farthest-side at 0 0,#0d4148fa 62%,#0d414800)}
@@ -91,7 +92,6 @@ dialog h2{font-size:22px;line-height:1.2}
  #restore{left:calc(100% + 12px);bottom:calc(var(--b) + 12px)}
 }
 @media(orientation:landscape) and (max-height:520px){
- #layers button{min-height:44px}
  body:has(#details:not([hidden])) header{visibility:hidden}
 }
 @media(orientation:landscape) and (min-width:800px) and (min-height:521px){

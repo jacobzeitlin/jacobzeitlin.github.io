@@ -69,9 +69,11 @@ function resize() {
   const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return;
   const foot = $('bottom').getBoundingClientRect(), rail = $('layers'), side = foot.width < w * 0.7;
   if (!chosen) base = foot.height;            // choosing a structure makes the panel a little taller; let it cover the forearm rather than resize the hand
+  rail.classList.toggle('two', rail.children.length * 44 + 8 > (side ? h - 16 : h - base - $('top').getBoundingClientRect().bottom - 44));      // two columns where one would not fit above the panel at its tallest
   const edge = rail.getBoundingClientRect().left, box = side ? { l: foot.right, t: 0, r: edge, b: h } : { l: 0, t: $('top').getBoundingClientRect().bottom - 10, r: edge + 4, b: $('details').hidden ? h - base : foot.top };
   const bw = Math.max(80, box.r - box.l), bh = Math.max(80, box.b - box.t), old = fit;
-  rail.style.top = Math.max(rail.offsetHeight / 2 + 8, side ? h / 2 : Math.max((box.t + box.b) / 2, box.t + rail.offsetHeight / 2)) + 'px';
+  const half = rail.offsetHeight / 2, low = $('details').hidden ? foot.top - 6 - half : Infinity;
+  rail.style.top = Math.max(half + 8, side ? h / 2 : Math.max(Math.min((box.t + box.b) / 2, low), box.t + half)) + 'px';
   rail.style.visibility = !side && !$('details').hidden && rail.getBoundingClientRect().bottom > foot.top + 6 ? 'hidden' : '';       // open details need the room on a short screen
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.setSize(w, h, false);
   camera.aspect = w / h;
@@ -142,21 +144,25 @@ canvas.addEventListener('keydown', e => {
 
 /* ---------- what is shown ---------- */
 const LOOK = {                       // color of the layer dot, and how the material looks
-  skin: { css: '#d39a7c' }, muscle: { css: '#b9473c', vertexColors: true, roughness: 0.66 }, tendon: { css: '#f1ebdb', color: 0xd9d3c1, roughness: 0.46 },
-  sheath: { css: '#94afe6', color: 0x92aee2, roughness: 0.5 }, ligament: { css: '#7cc9ae', color: 0x84c4ac, roughness: 0.6 }, bone: { css: '#dcbd85', vertexColors: true, roughness: 0.62 },
+  skin: { css: '#d39a7c' }, landmark: { css: '#8fcf78', vertexColors: true, roughness: 0.8 }, nail: { css: '#f3cfc2', vertexColors: true, roughness: 0.4 },
+  nerve: { css: '#f2c521', color: 0xf0bd12, roughness: 0.5 }, artery: { css: '#e0403a', color: 0xcf2420, roughness: 0.42 }, vein: { css: '#5478e6', color: 0x3558c4, roughness: 0.45 },
+  muscle: { css: '#b9473c', vertexColors: true, roughness: 0.66 }, tendon: { css: '#f1ebdb', color: 0xd9d3c1, roughness: 0.46 },
+  sheath: { css: '#94afe6', color: 0x92aee2, roughness: 0.5 }, ligament: { css: '#7cc9ae', color: 0x84c4ac, roughness: 0.6 }, capsule: { css: '#cf9ac8', color: 0xbf86b8, roughness: 0.6 },
+  bone: { css: '#dcbd85', vertexColors: true, roughness: 0.62 },
 };
-const parts = {}, ghost = new THREE.Mesh(), hidden = new Set(), shown = Object.fromEntries(layers.map(([k]) => [k, true]));
+const parts = {}, ghost = new THREE.Mesh(), hidden = new Set(), shown = Object.fromEntries(layers.map(([k]) => [k, !['landmark', 'vein', 'capsule'].includes(k)]));     // the rest start on
 const filmy = id => /^(syn_|ub$|rb$|c\ds$|fcrs$)/.test(id);      // synovial sheaths are see-through, so the tendons show inside
 const hot = new THREE.MeshStandardMaterial({ color: 0xff8a5c, emissive: 0x6a2008, roughness: 0.55 });
-let chosen = null, solo = false, skin, veil, nails, skinMode = 'clear', under = null;
+let chosen = null, solo = false, skin, veil, skinMode = 'clear', under = null;
 function refresh() {
   for (const [id, o] of Object.entries(parts)) {
     const L = o.userData.layer;
-    o.visible = solo ? id === chosen || L === 'bone' : shown[L] && !hidden.has(id);
+    o.visible = solo ? id === chosen || L === 'bone' : (shown[L] || skinMode === 'solid' && /^nail_plate/.test(id)) && !hidden.has(id);     // skin alone still has its nails
     o.material = id === chosen ? hot : o.userData.look; o.renderOrder = id !== chosen && filmy(id) ? 1 : 0;
   }
   ghost.visible = !!chosen; if (chosen) ghost.geometry = parts[chosen].geometry;
-  if (skin) { skin.visible = nails.visible = skinMode === 'solid' && !solo; veil.visible = skinMode === 'clear' && !solo; }
+  const bare = solo && structures[chosen].layer !== 'landmark';      // a landmark makes no sense without the skin
+  if (skin) { skin.visible = skinMode === 'solid' && !bare; veil.visible = skinMode === 'clear' && !bare; }
   for (const b of $('layers').children) {
     const k = b.dataset.layer, on = k === 'skin' ? { solid: true, clear: 'half', none: false }[skinMode] : shown[k];
     b.dataset.on = on; if (k === 'skin') b.setAttribute('aria-label', 'Skin: ' + { solid: 'solid', clear: 'see-through', none: 'off' }[skinMode]); else b.setAttribute('aria-pressed', on);
@@ -179,30 +185,41 @@ $('restore').onclick = () => { hidden.clear(); under = null; refresh(); };
 
 /* ---------- choosing a structure ---------- */
 const ray = new THREE.Raycaster(), at = new THREE.Vector2();
-function cast(x, y) {
+function cast(x, y, only = () => true) {
   place(); hand.updateMatrixWorld(true); at.set(x / stage.w * 2 - 1, 1 - y / stage.h * 2); ray.setFromCamera(at, camera);
-  return ray.intersectObjects(Object.values(parts).filter(o => o.visible), false);
+  return ray.intersectObjects(Object.values(parts).filter(o => o.visible && only(o)), false);
+}
+const THIN = { landmark: 9, nerve: 3, artery: 3, vein: 3 };        // narrow things count as hit from this many pixels away
+function beside(cx, cy, depth) {
+  for (const r of [3, 5, 9]) for (let i = 0; i < 8; i++) {
+    const x = cx + r * Math.cos(i * Math.PI / 4), y = cy + r * Math.sin(i * Math.PI / 4), h = cast(x, y, o => THIN[o.userData.layer] >= r)[0];
+    if (h && h.distance < depth + 0.12 && cast(x, y)[0].object === h.object) return h.object.userData.id;      // only if nothing covers it there
+  }
 }
 function pick(cx, cy) {
   if (under && chosen && Math.hypot(cx - under.x, cy - under.y) < 16) {       // same spot again: the next structure underneath
     under.i = (under.i + 1) % under.ids.length; return choose(under.ids[under.i], false, true);
   }
   for (const r of [0, 7, 14]) for (let i = 0; i < (r ? 8 : 1); i++) {     // a fingertip is wide: look nearby too
-    const ids = [...new Set(cast(cx + r * Math.cos(i * Math.PI / 4), cy + r * Math.sin(i * Math.PI / 4)).map(h => h.object.userData.id))];
-    if (ids.length) { choose(ids[0]); under = { x: cx, y: cy, ids, i: 0 }; return; }
+    const hits = cast(cx + r * Math.cos(i * Math.PI / 4), cy + r * Math.sin(i * Math.PI / 4)), ids = [...new Set(hits.map(h => h.object.userData.id))];
+    if (ids.length) {
+      const wall = skinMode === 'solid' && ray.intersectObject(skin, false)[0], inside = !!wall && wall.distance < hits[0].distance;
+      const near = !r && !THIN[structures[ids[0]].layer] && beside(cx, cy, hits[0].distance); if (near) ids.splice(0, ids.length, ...new Set([near, ...ids]));
+      choose(ids[0], false, false, near ? undefined : inside); under = { x: cx, y: cy, ids, i: 0 }; return;
+    }
   }
   choose(null);
 }
-const SOURCE = { atlas: 'Shape: from the Z-Anatomy and BodyParts3D atlas, refitted.', o3: 'Shape: from Open3DModel, refitted.', model: 'Shape: modeled for this app from published descriptions.' };
-function choose(id, go = false, keep = false) {
+const OUTSIDE = /^(cr|ln|pt|ar|nail_(plate|epo|fold|lat|lunula))_/;       // seen on the surface: solid skin can stay
+function choose(id, go = false, keep = false, inside = !OUTSIDE.test(id)) {
   if (!keep) under = null;
   chosen = id; $('acts').hidden = !id; if (!id) { solo = false; details(false); }
   if (id) {
-    const s = structures[id], o = parts[id]; hidden.delete(id); shown[s.layer] = true; if (skinMode === 'solid') skinMode = 'clear';
+    const s = structures[id], o = parts[id]; hidden.delete(id); shown[s.layer] = true; if (skinMode === 'solid' && inside) skinMode = 'clear';
     $('name').textContent = label(id); $('where').textContent = s.line;
     $('facts').replaceChildren(...s.facts.flatMap(([k, v]) => [el('dt', { textContent: k }), el('dd', { textContent: v })]));
     $('see').replaceChildren(...s.see.map(n => el('button', { textContent: label(n), onclick: () => choose(n, true) })));
-    $('source').textContent = SOURCE[o.userData.by] + (/^fds_[^m]/.test(id) ? ' Its division was remodeled.' : ''); $('details').scrollTop = 0;
+    $('details').scrollTop = 0;
     if (go) focus(o);
   } else { $('name').textContent = 'Tap a structure to identify it'; $('where').textContent = 'Drag to rotate, pinch to zoom. Tap the same spot again for what lies underneath.'; }
   refresh();
@@ -228,7 +245,7 @@ function fill() {
   const q = plain($('q').value).trim().split(' ').filter(Boolean), list = $('list'); list.scrollTop = 0;
   if (q.length) {
     const score = id => { const t = plain(structures[id].name); return (t.startsWith(q[0]) ? 0 : 1) + (words[id].includes(' ' + q.join(' ') + ' ') ? 0 : 1); };
-    const find = W => entries.map(([id]) => id).filter(id => q.every(w => W[id].includes(' ' + w))).sort((a, b) => score(a) - score(b)), hits = find(words).length ? find(words) : find(wider);     // by name, or else by group
+    const find = W => entries.map(([id]) => id).filter(id => q.every(w => W[id].includes(' ' + w))).sort((a, b) => score(a) - score(b)), hits = [...new Set([...find(words), ...find(wider)])];     // by name, then by group
     return list.replaceChildren(...(hits.length ? hits.map(id => row(id, structures[id].group)) : [el('p', { id: 'none', textContent: 'No structure matches that. Try part of the name.' })]));
   }
   list.replaceChildren(...layers.flatMap(([k, name]) => {
@@ -267,8 +284,7 @@ async function load() {
       veil = new THREE.Group();
       const depth = new THREE.Mesh(o.geometry, new THREE.MeshBasicMaterial({ colorWrite: false })), haze = new THREE.Mesh(o.geometry, veilMaterial());
       depth.renderOrder = 2; depth.material.transparent = true; haze.renderOrder = 3; veil.add(depth, haze);
-    } else if (L === 'nail') { nails = o; o.material = new THREE.MeshStandardMaterial({ color: 0xe9c0ae, roughness: 0.35, side: THREE.DoubleSide }); }
-    else { o.userData.id = id; o.userData.look = filmy(id) ? film : /^(hood|[ru]sb|tri|[ru]trl|[ru]orl|junct)_/.test(id) ? look.hood : look[L]; parts[id] = o; }
+    } else { o.userData.id = id; o.userData.look = filmy(id) ? film : /^(hood|[ru]sb|tri|[ru]trl|[ru]orl|junct)_/.test(id) ? look.hood : look[L]; parts[id] = o; }
   }
   root.add(veil, ghost); ghost.renderOrder = 4; ghost.frustumCulled = false;      // the chosen structure also shows faintly through whatever covers it
   ghost.material = new THREE.MeshBasicMaterial({ color: 0xff8a5c, transparent: true, opacity: 0.42, depthTest: false, depthWrite: false });
