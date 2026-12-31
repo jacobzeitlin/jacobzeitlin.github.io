@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hand anatomy</title>
+<meta name="claude:search" content="An interactive 3D model of the right hand for phones. Drag to rotate, pinch to zoom, and tap any of the 29 bones to see its name and neighbours. Skin can be solid, see-through or hidden. Dark teal background with ivory bones; an anatomy atlas or skeleton viewer.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Interactive 3D anatomy of the hand">
+<meta name="theme-color" content="#0d4148">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Hand">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="stage" tabindex="0" aria-label="3D model of a right hand. Drag to rotate, pinch to zoom, tap a bone to identify it. Arrow keys rotate, plus and minus zoom."></canvas>
+
+<header id="top">
+  <div>
+    <h1>Right hand</h1>
+    <button id="about-open" class="link">About this model</button>
+  </div>
+  <div class="seg" role="group" aria-label="Skin">
+    <button data-skin="solid" aria-pressed="false">Skin</button>
+    <button data-skin="clear" aria-pressed="true">See-through</button>
+    <button data-skin="none" aria-pressed="false">Bones</button>
+  </div>
+</header>
+
+<p id="status" role="status">Loading the hand…</p>
+
+<footer id="bottom">
+  <section id="info" aria-live="polite">
+    <h2 id="name">Tap a bone to identify it</h2>
+    <p id="where">Drag to rotate, pinch to zoom, two fingers to move.</p>
+    <div id="meets"></div>
+  </section>
+  <div class="bar">
+    <label class="find"><span>Find a bone</span><select id="find"><option value="">Find a bone</option></select></label>
+    <button data-view="palm">Palm</button>
+    <button data-view="back">Back</button>
+  </div>
+</footer>
+
+<dialog id="about" aria-labelledby="about-h">
+  <h2 id="about-h">About this model</h2>
+  <p>This first version shows the 27 bones of a right hand, the lower ends of the radius and ulna, and the skin surface. Pale blue areas on the bones are joint cartilage.</p>
+  <p>It is a study aid, not a clinical tool. It shows one typical hand, and real hands vary.</p>
+  <p>Known issue: the source atlas places the lunate too close to the ulna. In a typical wrist it rests mostly against the radius.</p>
+  <h3>Credits</h3>
+  <p>Hand model adapted from <a href="https://github.com/Z-Anatomy/Models-of-human-anatomy" target="_blank" rel="noopener">Z-Anatomy</a> (Gauthier Kervyn and Marcin Zielinski), licensed <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>. The hand was extracted, the forearm trimmed and the surfaces smoothed. The adapted model carries the same licence.</p>
+  <p>Z-Anatomy is based on BodyParts3D, © The Database Center for Life Science, licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>
+  <form method="dialog"><button>Done</button></form>
+</dialog>
+<script type="module" src="app.js"></script>
+</body>
+</html>
