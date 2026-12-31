@@ -1,24 +1,31 @@
 import * as THREE from './vendor/three.min.js';
-import { bones, label } from './bones.js';
+import { structures, layers, label } from './structures.js';
 
 const $ = id => document.getElementById(id), canvas = $('stage'), status = $('status');
+const el = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' }); }
 catch (e) { status.textContent = 'This browser could not start 3D graphics. Try updating iOS or closing other tabs.'; throw e; }
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
 
-const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(28, 1, 0.1, 60), hand = new THREE.Group();
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(28, 1, 0.05, 60), hand = new THREE.Group();
 scene.add(hand, new THREE.HemisphereLight(0xeaf6ff, 0xa98672, 1.7));
 const light = (hex, power, ...at) => { const l = new THREE.DirectionalLight(hex, power); l.position.set(...at); scene.add(l); };
 light(0xfff3e0, 2.6, -3, 4, 5); light(0xcfe6e6, 1.0, 3, -2, 5); light(0xffffff, 1.2, 1, 3, -5);
 
-/* ---------- drawing: only when something changes ---------- */
-let queued = false;
-const draw = () => { if (!queued) { queued = true; requestAnimationFrame(frame); } };
-const HOME = { palm: new THREE.Quaternion(), back: new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI, 0)) };
-const view = { dist: 8, x: 0, y: 0 }, spin = { x: 0, y: 0 };
-let fit = 8, glide = null, last = 0;
+/* ---------- camera: the hand turns about `pivot`, a point in the model that sits at view.x, view.y ---------- */
+const TILT = THREE.MathUtils.degToRad(4), TAN = Math.tan(THREE.MathUtils.degToRad(14));     // the forearm leans a little in the data
+const facing = deg => new THREE.Quaternion().setFromEuler(new THREE.Euler(0, THREE.MathUtils.degToRad(deg), 0)).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), TILT));
+const HOME = { palm: facing(0), back: facing(180) };
+const view = { dist: 8, x: 0, y: 0 }, spin = { x: 0, y: 0 }, pivot = new THREE.Vector3(), tmp = new THREE.Vector3();
+let fit = 8, glide = null, last = 0, queued = false;
+const draw = () => { if (!queued) { queued = true; requestAnimationFrame(frame); } };        // only when something changes
+const place = () => { hand.position.copy(pivot).applyQuaternion(hand.quaternion).negate(); hand.position.x += view.x; hand.position.y += view.y; };
+function repivot(p) {                                             // turn about another point from now on, without moving the picture
+  place(); tmp.copy(p).applyQuaternion(hand.quaternion).add(hand.position);
+  pivot.copy(p); view.x = tmp.x; view.y = tmp.y; view.dist -= tmp.z;
+}
 function frame(t) {
   queued = false;
   const dt = Math.min(50, t - last || 16); last = t;
@@ -30,37 +37,42 @@ function frame(t) {
   } else if (!fingers.size && Math.hypot(spin.x, spin.y) > 0.01) {
     turn(spin.x * dt, spin.y * dt); const f = 0.995 ** dt; spin.x *= f; spin.y *= f; draw();
   }
-  camera.position.set(0, 0, view.dist); hand.position.set(view.x, view.y, 0);
+  camera.position.set(0, 0, view.dist); place();
   renderer.render(scene, camera);
 }
 function goTo(q, v) {
-  spin.x = spin.y = 0;
+  spin.x = spin.y = 0; under = null;
   if (calm.matches) { hand.quaternion.copy(q); Object.assign(view, v); glide = null; }
   else glide = { t: 0, q0: hand.quaternion.clone(), q1: q.clone(), v0: { ...view }, v1: v };
   last = performance.now(); draw();
 }
+const ORIGIN = new THREE.Vector3();
+const goHome = side => { repivot(ORIGIN); goTo(HOME[side], frameFor(HOME[side])); };
 
 /* ---------- framing: how far back, and where, to show the whole hand from a given side ---------- */
 let hull = [], room = { w: 1, h: 1 };                            // sampled surface points; free pixels between the panels
 function frameFor(q) {
-  const pts = hull.map(p => p.clone().applyQuaternion(q)), f = stage.h / (2 * Math.tan(THREE.MathUtils.degToRad(14))), out = { dist: 9, x: 0, y: 0 };
+  const pts = hull.map(p => p.clone().applyQuaternion(q)), f = stage.h / (2 * TAN), out = { dist: 9, x: 0, y: 0 };
   if (!pts.length) return out;
   for (let i = 0; i < 8; i++) {
     let l = 1e9, r = -1e9, b = 1e9, t = -1e9;
     for (const p of pts) { const k = f / (out.dist - p.z), x = (p.x + out.x) * k, y = (p.y + out.y) * k; l = Math.min(l, x); r = Math.max(r, x); b = Math.min(b, y); t = Math.max(t, y); }
     out.x -= (l + r) / 2 * out.dist / f; out.y -= (b + t) / 2 * out.dist / f;
-    out.dist *= Math.max((r - l) / (room.w * 0.9), (t - b) / (room.h * 0.94));
+    out.dist *= Math.max((r - l) / (room.w * 0.9), (t - b) / (room.h * 0.96));
   }
   return out;
 }
 
-/* ---------- layout: keep the hand centred between header and footer ---------- */
-let stage = { w: 1, h: 1 };
+/* ---------- layout: keep the hand centered between header, footer and layer buttons ---------- */
+let stage = { w: 1, h: 1 }, base = 0;
 function resize() {
   const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return;
-  const foot = $('bottom').getBoundingClientRect(), side = foot.width < w * 0.7;
-  const box = side ? { l: foot.right, t: 0, r: w, b: h } : { l: 0, t: $('top').getBoundingClientRect().bottom - 18, r: w, b: foot.top };
+  const foot = $('bottom').getBoundingClientRect(), rail = $('layers'), side = foot.width < w * 0.7;
+  if (!chosen) base = foot.height;            // choosing a structure makes the panel a little taller; let it cover the forearm rather than resize the hand
+  const edge = rail.getBoundingClientRect().left, box = side ? { l: foot.right, t: 0, r: edge, b: h } : { l: 0, t: $('top').getBoundingClientRect().bottom - 10, r: edge + 4, b: $('details').hidden ? h - base : foot.top };
   const bw = Math.max(80, box.r - box.l), bh = Math.max(80, box.b - box.t), old = fit;
+  rail.style.top = Math.max(rail.offsetHeight / 2 + 8, side ? h / 2 : Math.max((box.t + box.b) / 2, box.t + rail.offsetHeight / 2)) + 'px';
+  rail.style.visibility = !side && !$('details').hidden && rail.getBoundingClientRect().bottom > foot.top + 6 ? 'hidden' : '';       // open details need the room on a short screen
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.setSize(w, h, false);
   camera.aspect = w / h;
   camera.setViewOffset(w, h, w / 2 - (box.l + box.r) / 2, h / 2 - (box.t + box.b) / 2, w, h);
@@ -74,15 +86,22 @@ new ResizeObserver(resize).observe(canvas); new ResizeObserver(resize).observe($
 /* ---------- touch: one finger turns, two fingers zoom, move and twist ---------- */
 const fingers = new Map(), X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1), dq = new THREE.Quaternion();
 const spinAbout = (axis, a) => hand.quaternion.premultiply(dq.setFromAxisAngle(axis, a)).normalize();
-const turn = (dx, dy) => { spinAbout(Y, dx * 0.0085); spinAbout(X, dy * 0.0085); };
-const unitsPerPx = () => 2 * view.dist * Math.tan(THREE.MathUtils.degToRad(14)) / stage.h;
-const zoom = k => { view.dist = Math.min(fit * 1.6, Math.max(fit * 0.16, view.dist / k)); };
+const turn = (dx, dy) => { under = null; spinAbout(Y, dx * 0.0085); spinAbout(X, dy * 0.0085); };
+const unitsPerPx = () => 2 * view.dist * TAN / stage.h;
+const zoom = k => { under = null; view.dist = Math.min(fit * 1.6, Math.max(0.55, view.dist / k)); };
 const pair = () => { const [a, b] = [...fingers.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) || 1, a: Math.atan2(b.y - a.y, b.x - a.x) }; };
 function zoomAt(k, cx, cy) {        // zoom around a point on screen
   const v = camera.view, u = unitsPerPx(), px = (cx - stage.w / 2 + v.offsetX) * u, py = -(cy - stage.h / 2 + v.offsetY) * u, d = view.dist;
   zoom(k); const s = view.dist / d; view.x = px * s - (px - view.x); view.y = py * s - (py - view.y); limit();
 }
-const limit = () => { view.x = Math.max(-1.3, Math.min(1.3, view.x)); view.y = Math.max(-1.6, Math.min(1.6, view.y)); };
+function limit() {                  // the middle of the hand cannot leave the screen by much
+  place(); const dx = Math.max(-1.4, Math.min(1.4, hand.position.x)) - hand.position.x, dy = Math.max(-1.7, Math.min(1.7, hand.position.y)) - hand.position.y; view.x += dx; view.y += dy;
+}
+function centerPivot() {            // zoomed in: turn about what is in the middle of the screen
+  if (view.dist > fit * 0.7) return repivot(ORIGIN);
+  const hit = cast(stage.w / 2 - camera.view.offsetX, stage.h / 2 - camera.view.offsetY)[0];
+  if (hit) repivot(hand.worldToLocal(hit.point.clone()));
+}
 let tap = null;
 canvas.addEventListener('pointerdown', e => {
   if (e.button) return;
@@ -93,7 +112,7 @@ canvas.addEventListener('pointerdown', e => {
 });
 canvas.addEventListener('pointermove', e => {
   const p = fingers.get(e.pointerId); if (!p) return;
-  if (tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 8) tap = null;
+  if (tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 8) { tap = null; if (fingers.size === 1) centerPivot(); }
   if (fingers.size === 1) {
     const dx = e.clientX - p.x, dy = e.clientY - p.y, dt = Math.max(1, e.timeStamp - p.t);
     if (!tap) { turn(dx, dy); spin.x = spin.x * 0.6 + dx / dt * 0.4; spin.y = spin.y * 0.6 + dy / dt * 0.4; }
@@ -121,74 +140,146 @@ canvas.addEventListener('keydown', e => {
   glide = null; e.preventDefault(); draw();
 });
 
-/* ---------- picking and highlighting ---------- */
-const parts = {}, ray = new THREE.Raycaster(); let chosen = null, skin, veil, nails, mode = 'clear';
+/* ---------- what is shown ---------- */
+const LOOK = {                       // color of the layer dot, and how the material looks
+  skin: { css: '#d39a7c' }, muscle: { css: '#b9473c', vertexColors: true, roughness: 0.66 }, tendon: { css: '#f1ebdb', color: 0xd9d3c1, roughness: 0.46 },
+  sheath: { css: '#94afe6', color: 0x92aee2, roughness: 0.5 }, ligament: { css: '#7cc9ae', color: 0x84c4ac, roughness: 0.6 }, bone: { css: '#dcbd85', vertexColors: true, roughness: 0.62 },
+};
+const parts = {}, ghost = new THREE.Mesh(), hidden = new Set(), shown = Object.fromEntries(layers.map(([k]) => [k, true]));
+const filmy = id => /^(syn_|ub$|rb$|c\ds$|fcrs$)/.test(id);      // synovial sheaths are see-through, so the tendons show inside
+const hot = new THREE.MeshStandardMaterial({ color: 0xff8a5c, emissive: 0x6a2008, roughness: 0.55 });
+let chosen = null, solo = false, skin, veil, nails, skinMode = 'clear', under = null;
+function refresh() {
+  for (const [id, o] of Object.entries(parts)) {
+    const L = o.userData.layer;
+    o.visible = solo ? id === chosen || L === 'bone' : shown[L] && !hidden.has(id);
+    o.material = id === chosen ? hot : o.userData.look; o.renderOrder = id !== chosen && filmy(id) ? 1 : 0;
+  }
+  ghost.visible = !!chosen; if (chosen) ghost.geometry = parts[chosen].geometry;
+  if (skin) { skin.visible = nails.visible = skinMode === 'solid' && !solo; veil.visible = skinMode === 'clear' && !solo; }
+  for (const b of $('layers').children) {
+    const k = b.dataset.layer, on = k === 'skin' ? { solid: true, clear: 'half', none: false }[skinMode] : shown[k];
+    b.dataset.on = on; if (k === 'skin') b.setAttribute('aria-label', 'Skin: ' + { solid: 'solid', clear: 'see-through', none: 'off' }[skinMode]); else b.setAttribute('aria-pressed', on);
+  }
+  const n = hidden.size; $('restore').hidden = !n || solo; $('restore').textContent = n === 1 ? 'Bring back 1 hidden' : `Bring back ${n} hidden`;
+  $('only').setAttribute('aria-pressed', solo); draw();
+}
+for (const [k, name] of [['skin', 'Skin'], ...layers]) {
+  const b = el('button', { onclick: () => toggle(k) }, el('i'), name); b.dataset.layer = k; b.style.setProperty('--c', LOOK[k].css); $('layers').append(b);
+}
+function toggle(k) {
+  under = null;
+  if (solo) solo = false;            // leaving "Only this": show the layers again as they were
+  else if (k === 'skin') skinMode = { clear: 'none', none: 'solid', solid: 'clear' }[skinMode];
+  else shown[k] = !shown[k];
+  if (k === 'skin' ? skinMode === 'solid' : chosen && structures[chosen].layer === k && !shown[k]) return choose(null);
+  refresh();
+}
+$('restore').onclick = () => { hidden.clear(); under = null; refresh(); };
+
+/* ---------- choosing a structure ---------- */
+const ray = new THREE.Raycaster(), at = new THREE.Vector2();
+function cast(x, y) {
+  place(); hand.updateMatrixWorld(true); at.set(x / stage.w * 2 - 1, 1 - y / stage.h * 2); ray.setFromCamera(at, camera);
+  return ray.intersectObjects(Object.values(parts).filter(o => o.visible), false);
+}
 function pick(cx, cy) {
-  const list = Object.values(parts), at = new THREE.Vector2(); hand.updateMatrixWorld(true);
+  if (under && chosen && Math.hypot(cx - under.x, cy - under.y) < 16) {       // same spot again: the next structure underneath
+    under.i = (under.i + 1) % under.ids.length; return choose(under.ids[under.i], false, true);
+  }
   for (const r of [0, 7, 14]) for (let i = 0; i < (r ? 8 : 1); i++) {     // a fingertip is wide: look nearby too
-    at.set((cx + r * Math.cos(i * Math.PI / 4)) / stage.w * 2 - 1, 1 - (cy + r * Math.sin(i * Math.PI / 4)) / stage.h * 2);
-    ray.setFromCamera(at, camera); const hit = ray.intersectObjects(list, false)[0];
-    if (hit) return choose(hit.object.userData.id);
+    const ids = [...new Set(cast(cx + r * Math.cos(i * Math.PI / 4), cy + r * Math.sin(i * Math.PI / 4)).map(h => h.object.userData.id))];
+    if (ids.length) { choose(ids[0]); under = { x: cx, y: cy, ids, i: 0 }; return; }
   }
   choose(null);
 }
-function choose(id) {
-  if (chosen) { const m = parts[chosen].material; m.color.set(0xffffff); m.emissive.set(0); }
-  chosen = id; $('find').value = id || ''; const meets = $('meets'); meets.replaceChildren();
+const SOURCE = { atlas: 'Shape: from the Z-Anatomy and BodyParts3D atlas, refitted.', o3: 'Shape: from Open3DModel, refitted.', model: 'Shape: modeled for this app from published descriptions.' };
+function choose(id, go = false, keep = false) {
+  if (!keep) under = null;
+  chosen = id; $('acts').hidden = !id; if (!id) { solo = false; details(false); }
   if (id) {
-    const b = bones[id], m = parts[id].material; m.color.set(0xff8a66); m.emissive.set(0x5c1c08);
-    $('name').textContent = label(id); $('where').textContent = b.where;
-    const s = document.createElement('span'); s.textContent = 'Meets'; meets.append(s);
-    for (const n of b.meets) { const c = document.createElement('button'); c.textContent = label(n); c.onclick = () => choose(n); meets.append(c); }
-    meets.scrollLeft = 0; if (mode === 'solid') setSkin('clear');
-  } else { $('name').textContent = 'Tap a bone to identify it'; $('where').textContent = 'Drag to rotate, pinch to zoom, two fingers to move.'; }
-  draw();
+    const s = structures[id], o = parts[id]; hidden.delete(id); shown[s.layer] = true; if (skinMode === 'solid') skinMode = 'clear';
+    $('name').textContent = label(id); $('where').textContent = s.line;
+    $('facts').replaceChildren(...s.facts.flatMap(([k, v]) => [el('dt', { textContent: k }), el('dd', { textContent: v })]));
+    $('see').replaceChildren(...s.see.map(n => el('button', { textContent: label(n), onclick: () => choose(n, true) })));
+    $('source').textContent = SOURCE[o.userData.by] + (/^fds_[^m]/.test(id) ? ' Its division was remodeled.' : ''); $('details').scrollTop = 0;
+    if (go) focus(o);
+  } else { $('name').textContent = 'Tap a structure to identify it'; $('where').textContent = 'Drag to rotate, pinch to zoom. Tap the same spot again for what lies underneath.'; }
+  refresh();
 }
-function setSkin(m) {
-  mode = m; if (skin) { skin.visible = m === 'solid'; veil.visible = m === 'clear'; nails.visible = m === 'solid'; }
-  document.querySelectorAll('[data-skin]').forEach(b => b.setAttribute('aria-pressed', b.dataset.skin === m)); draw();
+function details(open) { $('details').hidden = !open; $('more').setAttribute('aria-expanded', open); }
+$('more').onclick = () => details($('details').hidden);
+$('hide').onclick = () => { hidden.add(chosen); choose(null); };
+$('only').onclick = () => { solo = !solo; under = null; refresh(); };
+function focus(o) {                  // bring a structure to the middle of the screen, from the side that shows it best
+  const s = o.geometry.boundingSphere, c = hand.worldToLocal(o.localToWorld(s.center.clone())), r = s.radius * o.parent.scale.x, best = facing(o.userData.view || 0);
+  repivot(c);
+  const size = Math.max(r * 1.3, 0.24), near = hand.quaternion.angleTo(best) < 0.9;
+  goTo(near ? hand.quaternion : best, { x: 0, y: 0, dist: Math.min(fit, size / TAN * stage.h / Math.min(room.w, room.h)) });
 }
-document.querySelectorAll('[data-skin]').forEach(b => b.onclick = () => { if (b.dataset.skin === 'solid') choose(null); setSkin(b.dataset.skin); });
-document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { const q = HOME[b.dataset.view]; goTo(q, frameFor(q)); });
+document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => goHome(b.dataset.view));
+
+/* ---------- list of structures ---------- */
+const shut = e => { $('finder').close(); if (e.detail) document.activeElement?.blur(); };         // after a tap, leave no focus ring on the button that opened the list
+const plain = s => s.toLowerCase().replace(/[^a-z0-9]+/g, ' '), entries = Object.entries(structures);
+const words = Object.fromEntries(entries.map(([id, s]) => [id, ' ' + plain([label(id), s.also, s.group, layers.find(l => l[0] === s.layer)[1]].join(' '))]));
+const row = (id, note) => el('button', { onclick: e => { shut(e); choose(id, true); } }, label(id), ...(note ? [el('small', { textContent: note })] : []));
+function fill() {
+  const q = plain($('q').value).trim().split(' ').filter(Boolean), list = $('list'); list.scrollTop = 0;
+  if (q.length) {
+    const score = id => { const t = plain(structures[id].name); return (t.startsWith(q[0]) ? 0 : 1) + (words[id].includes(' ' + q.join(' ') + ' ') ? 0 : 1); };
+    const hits = entries.filter(([id]) => q.every(w => words[id].includes(' ' + w))).map(([id]) => id).sort((a, b) => score(a) - score(b));
+    return list.replaceChildren(...(hits.length ? hits.map(id => row(id, structures[id].group)) : [el('p', { id: 'none', textContent: 'No structure matches that. Try part of the name.' })]));
+  }
+  list.replaceChildren(...layers.flatMap(([k, name]) => {
+    const h = el('h3', {}, el('i'), name); h.style.setProperty('--c', LOOK[k].css);
+    const groups = Map.groupBy ? Map.groupBy(entries.filter(e => e[1].layer === k), e => e[1].group) : entries.filter(e => e[1].layer === k).reduce((m, e) => m.set(e[1].group, [...(m.get(e[1].group) || []), e]), new Map());
+    return [h, ...[...groups].map(([g, es]) => el('details', {}, el('summary', { textContent: g }), ...es.map(([id]) => row(id))))];
+  }));
+}
+$('find-open').onclick = () => { $('q').value = ''; fill(); $('finder').showModal(); };
+$('find-close').onclick = shut;
+$('q').oninput = fill;
+$('q').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('q').blur(); } };
+if (window.visualViewport) visualViewport.addEventListener('resize', () => document.documentElement.style.setProperty('--vh', visualViewport.height + 'px'));
 $('about-open').onclick = () => $('about').showModal();
-const groups = {};
-for (const [id, b] of Object.entries(bones)) {
-  const g = groups[b.group] ||= Object.assign(document.createElement('optgroup'), { label: b.group });
-  g.append(new Option(b.name, id)); if (!g.parentNode) $('find').append(g);
-}
-$('find').onchange = e => choose(e.target.value || null);
+document.querySelectorAll('#about a').forEach(a => { a.target = '_blank'; a.rel = 'noopener'; });
 
 /* ---------- model ---------- */
 function veilMaterial() {           // see-through skin: clear in the middle, denser at the outline
   const m = new THREE.MeshStandardMaterial({ color: 0xe0a88c, roughness: 0.7, transparent: true, depthWrite: false });
   m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>',
-    'float rim = 1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition)));\ndiffuseColor.a = mix(0.13, 0.72, rim * rim);\n#include <opaque_fragment>'); };
+    'float rim = 1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition)));\ndiffuseColor.a = mix(0.10, 0.62, rim * rim);\n#include <opaque_fragment>'); };
   return m;
 }
 async function load() {
   status.textContent = 'Loading the hand…';
   const res = await fetch('models/hand.glb'); if (!res.ok) throw new Error('HTTP ' + res.status);
   const gltf = await new THREE.GLTFLoader().parseAsync(await res.arrayBuffer(), '');
-  const meshes = []; gltf.scene.traverse(o => o.isMesh && meshes.push(o));
-  for (const o of meshes) {
-    const kind = o.userData.kind, id = gltf.parser.json.nodes[gltf.parser.associations.get(o).nodes].name;
-    if (kind === 'bone') { o.material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62 }); o.userData.id = id; parts[id] = o; hand.add(o); }
-    else if (kind === 'nail') { nails = o; o.material = new THREE.MeshStandardMaterial({ color: 0xe9c0ae, roughness: 0.35, side: THREE.DoubleSide }); hand.add(o); }
-    else {
+  const root = gltf.scene.children[0], look = {}, film = new THREE.MeshStandardMaterial({ color: 0x6fb0ea, roughness: 0.3, transparent: true, opacity: 0.38, depthWrite: false });
+  for (const k in LOOK) { const { css, ...m } = LOOK[k]; look[k] = new THREE.MeshStandardMaterial(m); }
+  look.hood = new THREE.MeshStandardMaterial({ color: 0xb9b4a4, roughness: 0.5 });       // extensor mechanism: a shade darker than the tendons it joins
+  hand.add(root); root.updateMatrix();
+  for (const o of [...root.children]) {
+    const id = gltf.parser.json.nodes[gltf.parser.associations.get(o).nodes].name, L = o.userData.layer; o.geometry.computeBoundingSphere();
+    if (L === 'skin') {
       skin = o; o.material = new THREE.MeshStandardMaterial({ color: 0xc98d70, roughness: 0.75, side: THREE.DoubleSide });
       veil = new THREE.Group();
-      const depth = new THREE.Mesh(o.geometry, new THREE.MeshBasicMaterial({ colorWrite: false })), film = new THREE.Mesh(o.geometry, veilMaterial());
-      depth.renderOrder = 2; depth.material.transparent = true; film.renderOrder = 3; veil.add(depth, film); hand.add(o, veil);
-    }
+      const depth = new THREE.Mesh(o.geometry, new THREE.MeshBasicMaterial({ colorWrite: false })), haze = new THREE.Mesh(o.geometry, veilMaterial());
+      depth.renderOrder = 2; depth.material.transparent = true; haze.renderOrder = 3; veil.add(depth, haze);
+    } else if (L === 'nail') { nails = o; o.material = new THREE.MeshStandardMaterial({ color: 0xe9c0ae, roughness: 0.35, side: THREE.DoubleSide }); }
+    else { o.userData.id = id; o.userData.look = filmy(id) ? film : /^(hood|[ru]sb|tri|[ru]trl|[ru]orl|junct)_/.test(id) ? look.hood : look[L]; parts[id] = o; }
   }
-  const a = skin.geometry.attributes.position;
-  for (let i = 0; i < a.count; i += 25) hull.push(new THREE.Vector3().fromBufferAttribute(a, i));
-  status.textContent = ''; setSkin(mode); resize(); Object.assign(view, frameFor(HOME.palm)); draw();
+  root.add(veil, ghost); ghost.renderOrder = 4; ghost.frustumCulled = false;      // the chosen structure also shows faintly through whatever covers it
+  ghost.material = new THREE.MeshBasicMaterial({ color: 0xff8a5c, transparent: true, opacity: 0.42, depthTest: false, depthWrite: false });
+  const a = skin.geometry.attributes.position; hull = [];
+  for (let i = 0; i < a.count; i += 25) hull.push(new THREE.Vector3().fromBufferAttribute(a, i).applyMatrix4(root.matrix));
+  status.textContent = ''; hand.quaternion.copy(HOME.palm); choose(null); resize(); Object.assign(view, frameFor(HOME.palm)); draw();
 }
 const start = () => load().catch(e => {
-  console.error(e); status.textContent = 'The hand did not load. ';
-  const b = document.createElement('button'); b.textContent = 'Try again'; b.className = 'link'; b.onclick = start; status.append(b);
+  console.error(e); status.replaceChildren('The hand did not load. ', el('button', { textContent: 'Try again', className: 'link', onclick: start }));
 });
+choose(null);
 canvas.addEventListener('webglcontextrestored', draw);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) draw(); });
 start();

@@ -1,0 +1,51 @@
+"""Every structure except skin and nails: id -> dict(layer, v, f, by[, t]).  by: atlas (Z-Anatomy / BodyParts3D geometry, refitted), o3 (Open3DModel), model (built for this app from published anatomy)"""
+
+import re
+from base import *
+
+
+def allparts():
+    P = {}
+    OUT, APO = load('tendons')
+    R = load('raw_extrinsic')
+    FX = load('hoodfix')
+    for k, o in OUT.items():
+        P[k] = dict(layer=o['layer'], v=FX.get(k, o['v']), f=o['f'], by=o.get('by', 'model' if k in ('tcl',) else 'atlas'))
+    P['pq'] = dict(layer='muscle', v=R['pq'][0], f=R['pq'][1], by='atlas')
+    P['apo'] = dict(layer='sheath', v=APO[0], f=APO[1], by='atlas')
+    for k, o in load('raw_intrinsic').items():
+        P[k] = dict(layer='muscle', v=o[0], f=o[1], t=o[2], by='atlas')
+    for n in ('dparts', 'wrist', 'sheaths', 'hoods', 'extras'):
+        for k, o in load(n).items():
+            assert k not in P, k
+            P[k] = dict(o)
+    for k, v in load('tidy').items():
+        assert len(v) == len(P[k]['v']), k
+        P[k]['v'] = v
+    a, b = P['ub'], P.pop('ub4')
+    a['v'], a['f'] = merge([(a['v'], a['f']), (b['v'], b['f'])])
+    for k, (v, f) in bones().items():
+        P[k] = dict(layer='bone', v=v, f=f, by='atlas')
+    # readable ids: fingers by name, 1 (index) to 4 (small) in the build scripts
+    N = ['', 'index', 'long', 'ring', 'small']
+    Q = {}
+    for k, o in P.items():
+        m = re.fullmatch(r'(fdp|fds|edc|hood_|lb_|tri_|[ru]trl_|[ru]orl_)([1-4])', k)
+        j = re.fullmatch(r'(junct|dtml)_([1-3])', k)
+        Q[f"{m[1].rstrip('_')}_{N[int(m[2])]}" if m else f'{j[1]}_{N[int(j[2])]}_{N[int(j[2]) + 1]}' if j else 'ucl_cmc_thumb' if k == 'ucl1' else k] = o
+    return Q
+
+
+if __name__ == '__main__':
+    import collections
+
+    P = allparts()
+    L = collections.defaultdict(lambda: [0, 0])
+    for k, o in P.items():
+        L[o['layer'], o['by']][0] += 1
+        L[o['layer'], o['by']][1] += len(o['f'])
+    print(len(P), sum(len(o['f']) for o in P.values()))
+    print(dict(L))
+    print(sorted(k for k in P if 'thumb' in k))
+    print([k for k, o in P.items() if len(o['f']) > 4500])
+    print('tcl keys', {k for k in load('tendons')[0]['tcl']}, load('tendons')[0]['tcl'].get('by'))

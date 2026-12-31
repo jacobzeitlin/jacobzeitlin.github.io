@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Hand anatomy</title>
-<meta name="claude:search" content="An interactive 3D model of the right hand for phones. Drag to rotate, pinch to zoom, and tap any of the 29 bones to see its name and neighbours. Skin can be solid, see-through or hidden. Dark teal background with ivory bones; an anatomy atlas or skeleton viewer.">
+<meta name="claude:search" content="An interactive 3D model of the right hand for phones, with skin, muscles, tendons, pulleys and tendon sheaths, extensor hoods, ligaments and bones as separate layers. Drag to rotate, pinch to zoom, tap any of 292 structures for its attachments, action and nerve, search by name, hide a structure or show it alone. Dark teal background; an anatomy atlas or dissection viewer.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Interactive 3D anatomy of the hand">
 <meta name="theme-color" content="#0d4148">
@@ -11,49 +11,78 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Hand">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="apple-touch-icon" href="icons/icon-180.png">
-<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png?v=2">
+<link rel="icon" href="icons/icon-192.png?v=2">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<canvas id="stage" tabindex="0" aria-label="3D model of a right hand. Drag to rotate, pinch to zoom, tap a bone to identify it. Arrow keys rotate, plus and minus zoom."></canvas>
+<canvas id="stage" tabindex="0" aria-label="3D model of a right hand. Drag to rotate, pinch to zoom, tap a structure to identify it. Arrow keys rotate, plus and minus zoom."></canvas>
 
 <header id="top">
-  <div>
-    <h1>Right hand</h1>
-    <button id="about-open" class="link">About this model</button>
-  </div>
-  <div class="seg" role="group" aria-label="Skin">
-    <button data-skin="solid" aria-pressed="false">Skin</button>
-    <button data-skin="clear" aria-pressed="true">See-through</button>
-    <button data-skin="none" aria-pressed="false">Bones</button>
-  </div>
+  <h1>Right hand</h1>
+  <button id="about-open" class="link">About this model</button>
 </header>
+
+<div id="layers" role="group" aria-label="Layers"></div>
 
 <p id="status" role="status">Loading the hand…</p>
 
 <footer id="bottom">
-  <section id="info" aria-live="polite">
-    <h2 id="name">Tap a bone to identify it</h2>
-    <p id="where">Drag to rotate, pinch to zoom, two fingers to move.</p>
-    <div id="meets"></div>
+  <button id="restore" hidden></button>
+  <section id="info">
+    <div aria-live="polite">
+      <h2 id="name"></h2>
+      <p id="where"></p>
+    </div>
+    <div id="details" hidden>
+      <dl id="facts"></dl>
+      <div id="see" role="group" aria-label="Related structures"></div>
+      <p id="source"></p>
+    </div>
+    <div id="acts" hidden>
+      <button id="more" aria-expanded="false" aria-controls="details">Details</button>
+      <button id="hide">Hide</button>
+      <button id="only" aria-pressed="false">Only this</button>
+    </div>
   </section>
   <div class="bar">
-    <label class="find"><span>Find a bone</span><select id="find"><option value="">Find a bone</option></select></label>
+    <button id="find-open">Find a structure</button>
     <button data-view="palm">Palm</button>
     <button data-view="back">Back</button>
   </div>
 </footer>
 
+<dialog id="finder" aria-labelledby="find-h">
+  <div class="find-top">
+    <h2 id="find-h" tabindex="-1" autofocus>Find a structure</h2>
+    <button id="find-close" class="link">Close</button>
+    <input id="q" type="search" placeholder="Search, such as A2 or FPL" aria-label="Search structures" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+  </div>
+  <div id="list"></div>
+</dialog>
+
 <dialog id="about" aria-labelledby="about-h">
-  <h2 id="about-h">About this model</h2>
-  <p>This first version shows the 27 bones of a right hand, the lower ends of the radius and ulna, and the skin surface. Pale blue areas on the bones are joint cartilage.</p>
+  <h2 id="about-h" tabindex="-1" autofocus>About this model</h2>
+  <p>This model shows the skin, muscles, tendons, tendon sheaths and pulleys, ligaments and bones of a right hand and the distal forearm. Pale blue areas on the bones are joint cartilage.</p>
   <p>It is a study aid, not a clinical tool. It shows one typical hand, and real hands vary.</p>
-  <p>Known issue: the source atlas places the lunate too close to the ulna. In a typical wrist it rests mostly against the radius.</p>
+  <h3>Where the shapes come from</h3>
+  <p>Details on each structure says which of these it is.</p>
+  <ul>
+    <li><b>Atlas.</b> Bones, skin, muscles, most tendons and the palmar aponeurosis come from the Z-Anatomy and BodyParts3D atlas, refitted.</li>
+    <li><b>Open3DModel.</b> Extensor hoods, lateral bands, juncturae, sesamoids and the ligaments between the metacarpals.</li>
+    <li><b>Modeled for this app.</b> Pulleys, synovial sheaths, retinacula, volar plates, collateral ligaments, sagittal and retinacular bands, and the ligaments of the wrist and thumb base. These were built on this hand’s bones and tendons from published descriptions. They have not been checked against a specimen.</li>
+  </ul>
+  <h3>Wrist position</h3>
+  <p>The atlas places the whole hand about 6 mm too far toward the ulna. Here it is moved back, so the lunate rests mostly on the radius, close to published measurements (<a href="https://doi.org/10.1142/S021881041350038X" target="_blank" rel="noopener">Wu 2013</a>).</p>
+  <h3>Not shown</h3>
+  <p>Arteries, veins, nerves, joint capsules, the skin ligaments of the fingers (Cleland’s and Grayson’s), and some smaller or variable ligaments.</p>
+  <h3>Descriptions followed</h3>
+  <p id="refs">Pulleys: <a href="https://doi.org/10.1016/s0363-5023(88)80082-0">Doyle 1988</a>, <a href="https://doi.org/10.1016/0363-5023(89)90110-x">Doyle 1989</a>, <a href="https://doi.org/10.1016/s0363-5023(89)80043-7">Lin 1989</a>, <a href="https://doi.org/10.1053/jhsu.2002.34008">Bayat 2002</a>, <a href="https://doi.org/10.1016/j.jhsa.2012.08.005">Schubert 2012</a>, <a href="https://doi.org/10.1016/j.jhsa.2020.01.004">Altman 2020</a>. Sagittal bands: <a href="https://doi.org/10.1053/jhsu.2000.18495">Young 2000</a>. Extensor tendons: <a href="https://doi.org/10.1016/S0363-5023(05)80053-X">von Schroeder 1995</a>, <a href="https://doi.org/10.1016/s0363-5023(01)70045-7">Hirai 2001</a>. Wrist ligaments: <a href="https://doi.org/10.1016/0363-5023(90)90002-9">Berger 1990</a>, <a href="https://doi.org/10.1016/S0363-5023(96)80096-7">Berger 1996</a>, <a href="https://doi.org/10.1097/00003086-200102000-00006">Berger 2001</a>, <a href="https://doi.org/10.1053/jhsu.1999.0456">Viegas 1999</a>. Thumb base: <a href="https://doi.org/10.2106/JBJS.K.00329">Ladd 2012</a>. Found through PubMed.</p>
   <h3>Credits</h3>
-  <p>Hand model adapted from <a href="https://github.com/Z-Anatomy/Models-of-human-anatomy" target="_blank" rel="noopener">Z-Anatomy</a> (Gauthier Kervyn and Marcin Zielinski), licensed <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>. The hand was extracted, the forearm trimmed and the surfaces smoothed. The adapted model carries the same licence.</p>
-  <p>Z-Anatomy is based on BodyParts3D, © The Database Center for Life Science, licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>
+  <p>Adapted from <a href="https://github.com/Z-Anatomy/Models-of-human-anatomy">Z-Anatomy</a> (Gauthier Kervyn and Marcin Zielinski), licensed <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, and <a href="https://anatomytool.org/open3dmodel">Open3DModel</a> (Leiden University Medical Center and partners), licensed <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>
+  <p>Both are based on BodyParts3D, © The Database Center for Life Science, licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, which is also used here directly.</p>
+  <p>Changes: right hand extracted, wrist repositioned, tendons and muscles refitted, the structures above added, surfaces simplified and recolored. This adapted model is licensed <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>
   <form method="dialog"><button>Done</button></form>
 </dialog>
 <script type="module" src="app.js"></script>
