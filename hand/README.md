@@ -30,7 +30,7 @@ House style: American spelling, "long finger" and "small finger" (never middle o
 
 "Modeled" means built on this hand's bones and tendons from published descriptions, which the app's About panel links. Those shapes have not been checked against a specimen.
 
-Each node in the GLB carries `extras`: `layer`, `by` (`atlas`, `o3` or `model`) and `view`, the turn in degrees about the long axis that shows it best (0 is palmar, 180 dorsal). Positions are in units of 10 mm: x radial, y distal, z palmar.
+Each node in the GLB carries `extras`: `layer`, `by` (`atlas`, `o3` or `model`) and `view`, the turn in degrees about the long axis that shows it best (0 is palmar, 180 dorsal). Once the root node's scale is applied, one unit is 100 mm: x radial, y distal, z palmar.
 
 Nerves, arteries and veins are routed on this hand rather than copied from Open3DModel, whose palmar arches lie about 11 to 15 mm proximal to published averages ([McLean 2008](https://doi.org/10.1097/01.prs.0000293863.45614.f9)).
 
