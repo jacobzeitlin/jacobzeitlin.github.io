@@ -89,6 +89,39 @@ two('edm', 'edm')
 two('ei', 'ei', extra=lambda v, f: cut(v, f, -beyond(F1, v, F1.joint[0] + 8)))
 
 
+# ---- order under the extensor retinaculum: in the atlas the first two compartments share one place on the radius, and the thumb's long extensor lies on the index tendon.
+# Here the first compartment is on the styloid, the second between it and Lister's tubercle, the third just ulnar to the tubercle.
+RAD_ = unit(np.array([1.0, 0, 0]) - RA[0] * RA)
+DOR_ = np.cross(RAD_, RA)
+DOR_ = DOR_ if DOR_[2] < 0 else -DOR_
+_o = np.vstack([B['Radius'][0], B['Ulna'][0]])
+_o = _o[np.abs(station(_o) + 6) < 3].mean(0)
+_o = _o - station(_o[None])[0] * RA
+
+
+def slide(id, goal, prox, dist):
+    """move a tendon (and its belly) so that its center passes through goal {station: (radial, dorsal)}; no movement beyond stations prox and dist"""
+    s0 = np.array(sorted(goal))
+    c = np.array([slice_pts(OUT[id]['v'], OUT[id]['f'], _o + s * RA, RA).mean(0) for s in s0]) - _o
+    d = np.array([goal[s] for s in s0]) - np.c_[c @ RAD_, c @ DOR_]
+    x = np.arange(prox - 10.0, dist + 11.0)
+    d = gsmooth(np.stack([np.interp(x, np.r_[prox, s0, dist], np.r_[0, d[:, j], 0]) for j in (0, 1)], 1), 2.5)
+    for k in (id, id + '_m'):
+        if k in OUT:
+            v = OUT[k]['v']
+            m = np.stack([np.interp(station(v), x, d[:, j]) for j in (0, 1)], 1)
+            OUT[k]['v'] = v + m[:, :1] * RAD_ + m[:, 1:] * DOR_
+    print('slide', id, 'by', np.round(np.linalg.norm([np.interp(s0, x, d[:, j]) for j in (0, 1)], axis=0), 1), 'mm at stations', s0)
+
+
+slide('ecrl', {-18: (23.0, 8.2), -12: (23.2, 8.2), -4: (23.4, 8.3), 0: (23.8, 7.7), 4: (24.4, 6.4)}, -55, 16)
+slide('ecrb', {-18: (18.7, 10.6), -12: (18.9, 10.8), -4: (19.2, 10.5), 0: (19.3, 9.7), 4: (19.6, 8.0)}, -55, 16)
+slide('apl', {-18: (27.9, 5.4), -12: (29.6, 3.6), -4: (31.0, 1.6), 0: (31.4, 1.0), 4: (31.8, 0.4)}, -50, 14)
+slide('epb', {-18: (25.6, 9.6), -12: (27.9, 7.7), -4: (29.7, 5.6), 0: (30.2, 4.9), 4: (30.6, 4.2)}, -50, 12)
+slide('epl', {-12: (12.3, 12.6), -8: (12.9, 12.9), -4: (14.2, 13.2)}, -40, 2)
+slide('edc1', {-18: (7.4, 14.2), -12: (7.6, 13.3), -4: (9.3, 12.1), 0: (11.0, 11.3)}, -50, 12)
+
+
 # ---- the extra extensors of the index and small fingers lie on the ulnar side of the digitorum slip (the atlas lets them cross at the knuckle)
 def ulnar_of(i, move_, stay, gap=2.0, x0=None):
     """rotate tendon `move_` about the finger's axis until it lies just ulnar to tendon `stay`"""
@@ -143,8 +176,46 @@ def ulnar_of(i, move_, stay, gap=2.0, x0=None):
     print('   after: angle between them', dk, 'deepest into bone %.2f' % bo.q(v)[0].min())
 
 
+# ---- in the carpal tunnel the superficialis tendons of the long and ring fingers lie palmar to those of the index and small fingers
+for _i, _u in ((2, 2.7), (3, 2.7)):
+    _q = OUT[f'fds{_i}']['v']
+    _q[:, 2] += _u * ramp(_q[:, 1], -76, -62) * (1 - ramp(_q[:, 1], -40, -24))
+
+
 ulnar_of(4, 'edm', 'edc4')
 ulnar_of(1, 'ei', 'edc1')
+
+
+# ---- the extensor of the small finger has two slips in about three hands of four (Yammine 2015): past its compartment the one tendon becomes two bands
+def sections(v, ys, tol=1.0):
+    """centers of a tendon at heights ys, and the directions across its width and thickness"""
+    c, w = [], []
+    for y in ys:
+        q = v[np.abs(v[:, 1] - y) < tol]
+        m = (q.max(0) + q.min(0)) / 2
+        a = np.linalg.svd((q - m) * [1, 0, 1], full_matrices=False)[2][0]
+        c.append(m)
+        w.append(a * (1 if a[0] > 0 else -1))
+    return gsmooth(np.array(c), 2.0), unit(gsmooth(np.array(w), 2.5))
+
+
+_v, _f = OUT['edm']['v'], OUT['edm']['f']
+_y = np.arange(-52.0, _v[:, 1].max() - 0.9, 1.2)
+_c, _w = sections(_v, _y)
+_n = unit(np.cross(_w, np.gradient(_c, axis=0)))
+_k = np.linspace(0, 1, len(_y))
+_s = 1.3 * ramp(_k, -0.12, 0.1) * (1 - 0.35 * ramp(_k, 0.88, 1.0))
+_h = whole(*cut(_v, _f, -50.5 - _v[:, 1]))
+OUT['edm']['v'], OUT['edm']['f'] = merge([_h] + [sweep(_c + q * _s[:, None] * _w, _n, 0.98, 0.68, 12) for q in (1, -1)])
+
+
+# ---- abductor pollicis longus: besides the slip to the first metacarpal, one to the trapezium (found in 90% of wrists, Roush 2005)
+_y = np.array([-66.0, -62.0, -58.5])
+_c, _w = sections(OUT['apl']['v'], _y)
+_t = B['Trapezium bone'][0]
+_e = _t[(np.linalg.norm(_t - [15.2, -51.5, -9.5], axis=1)).argmin()]
+_p = spline(np.vstack([_c[:2], _c[2] + [-1.0, 0, 0.9], (_c[2] + _e) / 2 + [1.0, 0.4, 0.5], _e]), 22)
+OUT['apl']['v'], OUT['apl']['f'] = merge([(OUT['apl']['v'], OUT['apl']['f']), sweep(_p, unit(_p - (_t.mean(0) + [-4, 0, 0])), 1.15, 0.5, 12)])
 
 
 # ---- flexor carpi ulnaris stops at the pisiform; its two slips beyond are the pisohamate and pisometacarpal ligaments
@@ -197,6 +268,11 @@ def shelf(v, base, y0, y1, thick, rad=1.3, lift=0.15):
 
 _v, _f = R['pl'][:2]
 PLv = shelf(_v, TCLf[0], -59, -42, 1.7)
+# a flat tendon here too, where it lies on the superficialis tendons: thinned from below, its palmar surface stays
+_y = np.arange(-130.0, -50, 2.0)
+_h = gsmooth(np.array([PLv[np.abs(PLv[:, 1] - y) < 2][:, 2].max() for y in _y])[:, None], 1.5)[:, 0]
+_t = np.maximum(np.interp(PLv[:, 1], _y, _h) - PLv[:, 2], 0)
+PLv[:, 2] += 0.48 * _t * ramp(-PLv[:, 1], 56, 62)
 _p, _q = cut(PLv, _f, -44.5 - PLv[:, 1])
 put('pl', 'tendon', decimate(_p, _q, 1600))
 _p, _q = cut(PLv, _f, PLv[:, 1] + 45.0)

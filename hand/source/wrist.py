@@ -295,6 +295,40 @@ band(
     rows=10,
     waist=0.05,
 )
+# ---- ulnar side of the wrist: the ulnar collateral ligament, the meniscus homologue and the subsheath of extensor carpi ulnaris.
+# With the disc and the radioulnar ligaments they make up the triangular fibrocartilage complex (Palmer and Werner 1981; van der Post 2022)
+band('ucl_w', edge3('U', (-37.4, -62.6, -29.0), (-35.6, -62.4, -25.6)), edge3('T', (-35.9, -52.6, -20.6), (-34.6, -52.4, -16.4)), 'UT', 0.8, rows=12, gap=0.7)
+band('mh', np.array([(-33.0 + 0.5 * t, -63.0, -31.0 + 6.4 * t) for t in np.linspace(0, 1, 7)]), edge3('T', (-34.6, -58.0, -26.6), (-33.6, -59.6, -20.4)), 'UT', 1.7, rows=7, gap=0.95, waist=0.0)
+
+
+def subsheath():
+    """tunnel of its own for the extensor carpi ulnaris, from one lip of its groove in the ulna to the other"""
+    from digits import fat, hull, ray
+    from finger import slice_pts
+
+    T = load('tendons')[0]['ecu']
+    G = []
+    ys = np.arange(-82, -62.9, 1.2)
+    c = gsmooth(np.array([(lambda q: (q.max(0) + q.min(0)) / 2)(T['v'][np.abs(T['v'][:, 1] - y) < 1]) for y in ys]), 2)
+    u = unit(np.gradient(c, axis=0))
+    w = np.array([p - SF['Ulna'].p[SF['Ulna'].t.query(p)[1]] for p in c])
+    w = unit(gsmooth(unit(w - (w * u).sum(1, keepdims=True) * u), 3))
+    a = np.linspace(-108, 108, 21)
+    for p, q, r_ in zip(c, u, w):
+        t = np.cross(q, r_)
+        s = slice_pts(T['v'], T['f'], p, q) - p
+        h = ray(hull(fat(np.c_[s @ t, s @ r_], 1.35)), np.zeros(2), a)
+        G.append(p + h[:, :1] * t + h[:, 1:] * r_)
+    G = np.array(G)
+    for j in (0, -1):
+        G[:, j] = np.array([near('U', *p) for p in G[:, j]])
+    G = np.stack([gaussian_filter(G[..., k], (1.5, 0.8), mode='nearest') for k in range(3)], -1)
+    G = settle(G, Obst([SF['Ulna']]), 0.3)
+    W_['ecus'] = dict(layer='ligament', by='model')
+    W_['ecus']['v'], W_['ecus']['f'] = sheet(G, 0.5, 0.8)
+
+
+subsheath()
 if __name__ == '__main__':
     allb = Obst(list(SF.values()))
     bad = []

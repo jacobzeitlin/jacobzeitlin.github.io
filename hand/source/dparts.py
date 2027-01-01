@@ -61,13 +61,22 @@ def build(i):
     TH = float(np.mean(sesamoid_angle())) if i == 0 else 0.0
     N['angle_' + f] = TH
     # ---- fibrous flexor sheath
+    def reach(G, x, length):
+        """stations of a band `length` mm long on the palmar surface, its middle at station x"""
+        X = np.linspace(x - 12, x + 12, 97)
+        q = gsmooth(d.sample(G, X[:, None], np.full((97, 1), 0.5))[:, 0], 3)
+        s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))]
+        s -= np.interp(x, X, s)
+        return np.interp(-length / 2, s, X), np.interp(length / 2, s, X)
+
     G = d.wrap(d.sf, 0.78, 58, n=33, sx=2.4)
     if i:
-        a2 = (mcp + 0.18 * L1, mcp + 0.57 * L1)
-        a4 = (pip + 0.20 * L2, pip + 0.56 * L2)
-        add('a1', 'sheath', d.patch(G, mcp - 5.5, mcp + 4.2, t=0.65))
+        # mean lengths: A1 9, A2 16, A3 3, A4 7 to 9 mm.  Over a bent joint the palmar side is shorter than the finger's axis, so A1 and A3 are measured on it
+        a2 = (mcp + 0.18 * L1, mcp + 0.55 * L1)
+        a4 = (pip + 0.25 * L2, pip + 0.51 * L2)
+        add('a1', 'sheath', d.patch(G, *reach(G, mcp - 0.8, 8.6), t=0.65))
         add('a2', 'sheath', d.patch(G, *a2, t=0.75))
-        add('a3', 'sheath', d.patch(G, pip - 1.9, pip + 1.7, t=0.5))
+        add('a3', 'sheath', d.patch(G, *reach(G, pip, 3.0), t=0.5))
         add('a4', 'sheath', d.patch(G, *a4, t=0.7))
         add('a5', 'sheath', d.patch(G, dip - 2.0, dip + 1.6, t=0.45))
         for n, (x0, x1) in (('c1', (a2[1] + 0.4, pip - 2.6)), ('c2', (pip + 2.2, a4[0] - 0.3)), ('c3', (a4[1] + 0.4, dip - 2.5))):
@@ -81,10 +90,12 @@ def build(i):
             )
     else:
         Gt = d.wrap(d.sf, 0.78, 58, n=33, sx=2.4, mid=TH)
-        add('a1', 'sheath', d.patch(Gt, mcp - 4.5, mcp + 3.8, t=0.65))
-        add('av', 'sheath', d.patch(G, mcp + 0.16 * L1, mcp + 0.27 * L1, t=0.45))
-        add('ob', 'sheath', d.patch(G, mcp + 0.36 * L1, mcp + 0.62 * L1, t=0.7, slope=-0.40 * L1))
-        add('a2', 'sheath', d.patch(G, pip - 6.0, pip + 1.5, t=0.55))
+        # thumb (Gnanasekaran 2018, 55 thumbs): A1 5 mm long, starting 2 mm proximal to the crease at the joint; variable pulley 8 mm and
+        # oblique pulley 16 mm past that crease; A2 6 mm long, starting 3 mm proximal to the distal crease.  marks.py draws the creases to match
+        add('a1', 'sheath', d.patch(Gt, *reach(Gt, mcp - 0.9, 5.2), t=0.65))
+        add('av', 'sheath', d.patch(G, mcp + 6.0, mcp + 9.8, t=0.45))
+        add('ob', 'sheath', d.patch(G, mcp + 13.8, mcp + 19.0, t=0.7, slope=-0.30 * L1))
+        add('a2', 'sheath', d.patch(G, pip - 5.0, pip + 1.0, t=0.55))
     # ---- synovial sheath of the digit
     x0, x1 = mcp - 13.0, dip + (1.0 if i else 0.5)
     xs = np.arange(x0, x1 + 0.01, 1.25)
@@ -134,6 +145,8 @@ def build(i):
             hc = pb.len - rho
             O = np.array([hc - 0.25 * rho, cy - 0.45 * rho])
             P = np.array([pb.len + 0.75 * rb + 0.4, cb + 0.38 * rb])
+            if i == 0 and j == 0:  # thumb: centers of the attachments 5.3 mm proximal and 3.4 mm distal to the joint
+                O[0], P[0] = pb.len - 5.6, pb.len + 3.7
             dv = unit(P - O)
             nv = np.array([-dv[1], dv[0]])  # along the axis, palmar; nv points palmar-proximal
             nv = nv if nv[1] > 0 else -nv
@@ -156,7 +169,7 @@ def build(i):
     # ---- sagittal bands
     x0, x1 = (mcp - 9.0, mcp + 1.0) if i else (mcp - 6.5, mcp + 1.5)
     ks = np.arange(len(d.x))
-    near = (d.x > x0 - 8) & (d.x < x1 + 8)
+    near = (d.x > x0 - 8) & (d.x < x1 + (8 if i else 17))
     eds = {1: np.full(len(d.x), np.nan), -1: np.full(len(d.x), np.nan)}
     H = [None] * len(d.x)
     for k in ks[near]:
@@ -182,7 +195,10 @@ def build(i):
             for q in (0, 1):
                 gg = np.isfinite(G[:, a, q])
                 G[:, a, q] = np.interp(d.x, d.x[gg], G[gg, a, q])
-        add(f'{sn}sb', 'tendon', d.patch(smooth2(G, 2.2, 0.5), x0, x1, t=0.5, nu=17, edge=0.8))
+        G = smooth2(G, 2.2, 0.5)
+        add(f'{sn}sb', 'tendon', d.patch(G, x0, x1 - (2.7 if i == 0 and side < 0 else 0), t=0.5, nu=17, edge=0.8))
+        if i == 0 and side < 0:  # adductor aponeurosis: from the adductor's insertion over the ulnar collateral ligament to the long extensor
+            add('adap', 'tendon', d.patch(G, x1 - 2.3, x1 + 7.5, t=0.5, nu=17, edge=0.8))
     return N
 
 

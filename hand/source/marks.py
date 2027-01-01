@@ -109,12 +109,13 @@ for i in range(1, 5):
     m, p, d = joints(i)
     n = IX[i]
     part(f'cr_dist_{n}', 'crease', *ribbon(ring(i, d - 7.5, span=78)))
-    part(f'cr_mid_{n}', 'crease', *ribbon(ring(i, p - 3.6, span=80, bow=0.3)), *ribbon(ring(i, p - 1.4, span=66, bow=-0.2), 0.3))
-    q = {1: 18.5, 2: 19.5, 3: 18.0, 4: 15.5}[i]
+    part(f'cr_mid_{n}', 'crease', *ribbon(ring(i, p - 5.4, span=80, bow=0.3)), *ribbon(ring(i, p - 3.2, span=66, bow=-0.2), 0.3))
+    q = {1: 18.5, 2: 19.0, 3: 18.0, 4: 15.5}[i]
     part(f'cr_prox_{n}', 'crease', *ribbon(ring(i, m + q, slope={1: -1.5, 4: 1.5}.get(i, 0), span=74)))
 m, p, _ = joints(0)
+# thumb: one at the interphalangeal joint, one at the metacarpophalangeal joint and a fainter one over the middle of the proximal phalanx (Gnanasekaran 2018)
 part('cr_dist_thumb', 'crease', *ribbon(ring(0, p - 2.0, span=80)))
-part('cr_prox_thumb', 'crease', *ribbon(ring(0, m + 3.0, slope=-2.5, span=76)), *ribbon(ring(0, m - 1.0, slope=-2.5, span=56), 0.3))
+part('cr_prox_thumb', 'crease', *ribbon(ring(0, m - 1.6, slope=-2.5, span=76)), *ribbon(ring(0, m + 15.5, slope=-1.5, span=60), 0.3))
 
 # ---------- palm creases, by their distance from the metacarpophalangeal joints (Bugbee 1993)
 J = lambda i, x, r=0.0: fp(i, joints(i)[0] + x, r, 8.0)
@@ -123,7 +124,7 @@ u0 = edge(J(4, -8.5)[1] - 1, -1)
 dpc = [u0 + [1.2, 0, 0], J(4, -9.5, -3), J(3, -10.0), J(2, -8.6, -1), J(2, -2.0, 7.0), (J(1, 9, -9) + J(2, 9, 9)) / 2]
 part('cr_dpc', 'crease', *ribbon(drape(dpc), 0.5, 0.17))
 r0 = J(1, -6.5, 11.5)
-ppc = [r0, J(1, -9.1), J(2, -15.0), J(3, -22.0), J(4, -27.0, 3)]
+ppc = [r0, J(1, -9.1), J(2, -14.5), J(3, -19.5), J(4, -24.5, 3)]
 part('cr_ppc', 'crease', *ribbon(drape(ppc), 0.5, 0.17))
 ten = [r0 + [0.6, -0.8, 0], J(1, -11.5, 3), (0.5, 9.0), (-8.0, -8.0), (-11.5, -26.0), (-11.8, -42.0), (-9.5, -55.5)]
 part('cr_thenar', 'crease', *ribbon(drape(ten, 90), 0.55, 0.18))

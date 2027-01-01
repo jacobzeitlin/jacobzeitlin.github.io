@@ -4,7 +4,7 @@ from base import *
 from multiprocessing import get_context
 
 R = load('final')
-LN = ['muscle', 'tendon', 'sheath', 'ligament', 'capsule', 'bone', 'nerve', 'artery', 'vein', 'nail', 'landmark']
+LN = ['muscle', 'tendon', 'sheath', 'ligament', 'capsule', 'bone', 'nerve', 'artery', 'vein', 'nail', 'landmark', 'fascia', 'space', 'zone']
 K = sorted((k for k in R if k != 'Skin'), key=lambda k: (LN.index(R[k][2]), k))
 rng = np.random.default_rng(0)
 PX = 0.5
@@ -23,6 +23,7 @@ S = [sample(*R[k][:2]) for k in K]
 X = np.vstack(S)
 I = np.repeat(np.arange(len(K)), [len(s) for s in S])
 L = np.array([LN.index(R[k][2]) for k in K])
+CLEAR = np.isin(L, [LN.index('space'), LN.index('zone')])  # see-through, and off when the app opens
 UNDER = np.isin(L, [LN.index('ligament'), LN.index('bone')])
 N = np.bincount(I, minlength=len(K))
 ANG = np.arange(0, 360, 30)
@@ -35,7 +36,7 @@ def shot(a):
     g = np.floor((x + 200) / PX).astype(np.int64) * 4096 + np.floor((X[:, 1] + 200) / PX).astype(np.int64)
     out = []
     for own in (None, *range(len(LN))):
-        m = np.ones(len(X), bool) if own is None else (L[I] == own) | UNDER[I]
+        m = ~CLEAR[I] if own is None else (L[I] == own) | UNDER[I]
         idx = np.where(m)[0]
         o = np.lexsort((-z[idx], g[idx]))
         q = idx[o]

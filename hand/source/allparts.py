@@ -1,7 +1,7 @@
 """Every structure except the skin: id -> dict(layer, v, f, by[, t]).  by: atlas (Z-Anatomy / BodyParts3D geometry, refitted), o3 (Open3DModel), model (built for this app from published anatomy)"""
 
 import re
-from base import *
+from finger import *
 
 
 def allparts():
@@ -32,6 +32,13 @@ def allparts():
     for k, o in P.items():
         m = re.fullmatch(r'(fdp|fds|edc|hood_|lb_|tri_|[ru]trl_|[ru]orl_)([1-4])', k)
         j = re.fullmatch(r'(junct|dtml)_([1-3])', k)
+        if re.fullmatch(r'edc[1-4]', k):  # past the middle of the proximal phalanx the tendon is the central slip
+            i = int(k[3])
+            F_ = Finger(i)
+            c = F_.k(F_.joint[0] + 0.5 * (F_.joint[1] - F_.joint[0]))
+            t = np.where(np.linalg.norm(o['v'] - F_.C[c], axis=1) < 45, (o['v'] - F_.C[c]) @ F_.U[c], -9.0)
+            Q['cslip_' + N[i]] = dict(o, **dict(zip('vf', cap(*cut(o['v'], o['f'], t)))))
+            o = dict(o, **dict(zip('vf', cap(*cut(o['v'], o['f'], -t)))))
         Q[f"{m[1].rstrip('_')}_{N[int(m[2])]}" if m else f'{j[1]}_{N[int(j[2])]}_{N[int(j[2]) + 1]}' if j else 'ucl_cmc_thumb' if k == 'ucl1' else k] = o
     return Q
 
@@ -41,9 +48,9 @@ SHOWN = {r'tcl|pcl|nat|commis_[pd]|(tri|[ru]trl|[ru]orl)_\w+': 'ligament', r'apo
 
 
 def everything():
-    """allparts() and what is built round it: capsules and small ligaments, nerves, vessels, nails, landmarks"""
+    """allparts() and what is built round it: capsules and small ligaments, nerves, vessels, nails, landmarks, spaces, zones"""
     P = allparts()
-    for n in ('small', 'nerves', 'arteries', 'veins', 'nails', 'marks'):
+    for n in ('small', 'nerves', 'arteries', 'veins', 'nails', 'marks', 'spaces'):
         o = load(n)
         for k, q in (o[0] if isinstance(o, tuple) else o).items():
             assert k not in P, k
