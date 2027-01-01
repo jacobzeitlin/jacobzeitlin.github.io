@@ -120,7 +120,7 @@ def trim(v, f, bone=False):
     return np.vstack(V), np.vstack(F_), np.concatenate(C_), np.concatenate(M_)
 
 
-TOL = dict(muscle=0.16, tendon=0.10, ligament=0.08, sheath=0.09, bone=0.05, artery=0.05, vein=0.05, nerve=0.05, capsule=0.09, nail=0.03, landmark=0.04)
+TOL = dict(muscle=0.16, tendon=0.10, ligament=0.08, sheath=0.09, bone=0.05, artery=0.05, vein=0.05, nerve=0.05, capsule=0.09, nail=0.03, landmark=0.04, space=0.2, zone=0.12, fascia=0.08)
 
 
 def simplify(v, f, tol, lo=0.16):
@@ -175,7 +175,7 @@ def prepare(k):
         a = np.maximum(a, 1 - ramp(HOOD.query(v)[0], 0.5, 1.3)) if k[:3] in ('lum', 'dio', 'pio', 'adm') else a
         c = MUS_ + (TEN - MUS_) * a[:, None]
         c[capm] = CUTM
-    elif o.get('c') is not None and L in ('nail', 'landmark'):
+    elif o.get('c') is not None and L in ('nail', 'landmark', 'space', 'zone'):
         c = np.repeat(lin3(o['c'][:1]), len(v), 0)
     n = normals(v, f)
     at = [n] + ([c] if c is not None else [])
@@ -240,7 +240,7 @@ if __name__ == '__main__':
         J['accessors'].append(dict(bufferView=len(J['bufferViews']) - 1, componentType=ctype, count=len(a), type=typ, **kw))
         return len(J['accessors']) - 1
 
-    LO = ['muscle', 'tendon', 'sheath', 'fascia', 'ligament', 'capsule', 'bone', 'nerve', 'artery', 'vein', 'nail', 'landmark']
+    LO = ['muscle', 'tendon', 'sheath', 'fascia', 'ligament', 'capsule', 'bone', 'nerve', 'artery', 'vein', 'nail', 'landmark', 'space', 'zone']
     keys = sorted(P, key=lambda k: (LO.index(P[k]['layer']), k)) + ['Skin']
     tot = {}
     for k in keys:

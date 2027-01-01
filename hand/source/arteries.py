@@ -35,16 +35,17 @@ for j, (a0, mid) in enumerate((((-6.5, -9, -2), (1.6, 6, 0.2)), ((-13.5, -7.2, -
     CA[j] = route([on('a_spa', near=a0), mid, WA[j] + A([[1.2, 1.4, 1.8][j], -13, -0.2]), WA[j]], [0.85, 0.8], skip=['ub', 'tlpa'], free=['a_spa'], a=3, tag=f'common artery {j + 2}')
     put(f'a_cpd{j + 2}', 'artery', CA[j])
 FREE[:] = [*FREE, 'a_cpd2', 'a_cpd3', 'a_cpd4']
+# the larger of the two digital arteries is the ulnar one in the index and long fingers, the radial one in the ring and small fingers (Leslie 1987)
 for i, s, j in ((1, -1, 0), (2, 1, 0), (2, -1, 1), (3, 1, 1), (3, -1, 2), (4, 1, 2)):
-    put(f'a_pd_{IX[i]}_{SIDE[s]}', 'artery', digital(i, s, 'a', [CA[j][0][-1]], [], 0.62))
-put('a_pd_small_u', 'artery', digital(4, -1, 'a', [on('a_spa', near=(-24.8, -20, -3.2))], [(-32.0, -17.0, 0.4), fp(4, 5, -4.0, 16.6), fp(4, 12, -6.2, 15.6), fp(4, 18, -7.4, 13.6), fp(4, 24, -10.0, 9.6), fp(4, 30, -9.7, 4.9)], 0.55, 38))
+    put(f'a_pd_{IX[i]}_{SIDE[s]}', 'artery', digital(i, s, 'a', [CA[j][0][-1]], [], 0.68 if s == (-1 if i < 3 else 1) else 0.52))
+put('a_pd_small_u', 'artery', digital(4, -1, 'a', [on('a_spa', near=(-24.8, -20, -3.2))], [(-32.0, -17.0, 0.4), fp(4, 5, -4.0, 16.6), fp(4, 12, -6.2, 15.6), fp(4, 18, -7.4, 13.6), fp(4, 24, -10.0, 9.6), fp(4, 30, -9.7, 4.9)], 0.48, 38))
 # thumb and radial side of the index
 PP = route([on('a_radial', 0, t=1.0), (13.5, -29.5, -10.5), (17.5, -21, -5.2), (21.0, -13, 2.4), fp(0, 23, -7.6, 7.8)], [0.95, 0.85], skip=['adp_o', 'adp_t', 'dio1', 'fpb_d', 'ses_tu', 'op'], free=[*FREE], a=2, b=2, tag='princeps pollicis')
 put('a_princeps', 'artery', PP)
-RI = route([on('a_princeps', near=(12.5, -31, -12)), (14.6, -20, -9.8), (16.2, -4, -5.8), (18.6, 14, -1.0), fp(1, 28, 11.2, 3.6)], [0.75, 0.65], skip=['adp_t', 'adp_o', 'dio1'], free=[*FREE, 'a_princeps'], a=2, tag='radialis indicis')
+RI = route([on('a_princeps', near=(12.5, -31, -12)), (14.6, -20, -9.8), (16.2, -4, -5.8), (18.6, 14, -1.0), fp(1, 28, 11.2, 3.6)], [0.72, 0.56], skip=['adp_t', 'adp_o', 'dio1'], free=[*FREE, 'a_princeps'], a=2, tag='radialis indicis')
 put('a_radialis_indicis', 'artery', RI)
 FREE[:] = [*FREE, 'a_princeps', 'a_radialis_indicis']
-put('a_radialis_indicis', 'artery', digital(1, 1, 'a', [RI[0][-1]], [], 0.62, 38))
+put('a_radialis_indicis', 'artery', digital(1, 1, 'a', [RI[0][-1]], [], 0.54, 38))
 put('a_pd_thumb_u', 'artery', digital(0, -1, 'a', [PP[0][-1]], [fp(0, 25, -7.8, 5.4)], 0.72, 34))
 put('a_pd_thumb_r', 'artery', digital(0, 1, 'a', [on('a_princeps', near=fp(0, 12, -6, 4))], [fp(0, 13, -1.0, 4.6), fp(0, 15.5, 3.4, 5.6), fp(0, 22, 7.7, 7.2)], 0.5, 32, ['fpb_d', 'fpb_s', 'apb', 'op', 'adp_o', 'adp_t', 'a1_thumb', 'ses_tu', 'ses_tr']))
 
@@ -129,6 +130,24 @@ put('a_pia', 'artery', PI)
 # palmar carpal arch, at the far edge of pronator quadratus
 PCA = route([on('a_radial', near=(2.5, -71, -14.4)), *[(x, y, hit(wr, x, y, 1, 0.7)) for x, y in ((-3, -71.5), (-11, -72), (-19, -72))], on('a_ulnar', near=(-29.5, -72, -11.5))], [0.45, 0.35, 0.45], skip=['pq', 'ub', 'rb', 'fcrs', 'fdp_small', 'fdp_ring'], skin=None, gap=0.05, free=[*FREE, 'a_aia', 'n_median'], a=2, b=2, tag='palmar carpal arch')
 put('a_pca', 'artery', PCA)
+
+# scaphoid: most of the bone, with the whole proximal pole, is supplied through its dorsal ridge; the tubercle region from the palmar side (Gelberman and Menon 1980)
+SCA = bones()['Scaphoid bone'][0]
+
+
+def onto(p, far=0.05):
+    """the point of the scaphoid's surface nearest p"""
+    return SCA[np.linalg.norm(SCA - A(p), axis=1).argmin()] * (1 - far) + A(p) * far
+
+
+s0 = on('a_radial', near=(12.5, -54.5, -21))
+for q in ((3.5, -55.5, -23.5), (1.5, -58.5, -24.5), (6.0, -53.5, -22.0)):
+    e = onto(q)
+    put('a_scaph_d', 'artery', route([s0, (s0 + e) / 2 + A([0, 0, -1.6]), e], [0.4, 0.28], skip=['drc', 'dic', 'ecrl', 'ecrb', 'c2s', 'stt', 'sl', 'Scaphoid bone', 'rsc'], skin=None, free=[*FREE, 'a_scaph_d', 'a_dca', 'n_srn'], a=1, b=1, step=0.6, gap=0.05, tag='scaphoid, dorsal ridge'))
+s0 = on('a_spb', near=(3.2, -63, -5))
+for q in ((5.0, -56.5, -8.0), (2.5, -58.5, -9.0)):
+    e = onto(q)
+    put('a_scaph_p', 'artery', route([s0, (s0 + e) / 2 + A([0.3, 0, 0.8]), e], [0.36, 0.25], skip=['rsc', 'lrl', 'fcrs', 'fcr', 'tcl', 'sc', 'stt', 'Scaphoid bone', 'op', 'apb'], skin=None, free=[*FREE, 'a_scaph_p', 'a_spb', 'n_pcb', 'n_lacn'], a=1, b=1, step=0.6, gap=0.05, tag='scaphoid, palmar'))
 
 if __name__ == '__main__':
     finish('arteries')

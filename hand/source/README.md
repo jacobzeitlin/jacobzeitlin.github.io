@@ -1,6 +1,6 @@
 # Building the model
 
-`build.sh` turns three sources into `../models/hand.glb`. It takes about four minutes on four cores and needs Python with `numpy`, `scipy`, `trimesh` 5, `fast-simplification` and `scikit-image`. The two extract steps also need `bpy` (Blender as a Python module).
+`build.sh` turns three sources into `../models/hand.glb`. It takes about five minutes on four cores and needs Python with `numpy`, `scipy`, `trimesh` 5, `fast-simplification` and `scikit-image`. The two extract steps also need `bpy` (Blender as a Python module).
 
 ## What to download first
 
@@ -16,7 +16,7 @@ Put these in `work/in/` (or set `HAND_WORK` to another folder). `work/` is ignor
 | Script | What it does |
 |---|---|
 | `muscles.py`, `intrinsic.py` | Forearm and hand muscles and tendons, moved with the wrist correction and lifted off the bones |
-| `fit.py`, `tendons.py` | Seats the long tendons in each finger, rebuilds the FDS division (Camper's chiasm), palmaris longus and the palmar aponeurosis |
+| `fit.py`, `tendons.py` | Seats the long tendons in each finger, rebuilds the FDS division (Camper's chiasm), puts the first three extensor compartments in order on the radius, adds the slips of EDM and APL, and builds palmaris longus and the palmar aponeurosis |
 | `dparts.py` | Pulleys, digital sheaths, volar plates, collateral ligaments, sagittal bands |
 | `wrist.py` | Carpal, radiocarpal, ulnocarpal, distal radioulnar and thumb CMC ligaments |
 | `sheaths.py` | Retinacula, bursae and extensor compartment sheaths |
@@ -28,10 +28,11 @@ Put these in `work/in/` (or set `HAND_WORK` to another folder). `work/` is ignor
 | `nails.py` | Nail plate, lunula, matrix, folds, hyponychium, pulp septa, and the skin around the nail |
 | `small.py` | Joint capsules, Cleland's and Grayson's ligaments, vincula, checkreins, interosseous membrane and other small ligaments |
 | `marks.py` | Creases, Kaplan's cardinal line, finger lines, points that can be felt; prints the distances quoted in `structures.js` |
+| `spaces.py` | Deep spaces, tunnels, flexor tendon zones, palm and retinaculum septa, the thin parts of the flexor retinaculum, the thumb IP sesamoid and the watershed line |
 | `assemble.py` | Simplifies, colors and writes the GLB (surface change under 0.15 mm) |
 | `views.py` | Finds the best viewing angle for each structure; `assemble.py` then runs again to store it |
 
-`base.py`, `shape.py`, `finger.py`, `digits.py`, `o3.py`, `around.py`, `route.py` and `allparts.py` are shared code. The `SHOWN` table in `allparts.py` sets which layer a structure appears in when that differs from the one it was built with; `../structures.js` must agree. `check_nv.py` lists where nerves and vessels touch other structures. Lengths are in millimeters: x radial, y distal, z palmar.
+`base.py`, `shape.py`, `finger.py`, `digits.py`, `o3.py`, `around.py`, `route.py` and `allparts.py` are shared code. The `SHOWN` table in `allparts.py` sets which layer a structure appears in when that differs from the one it was built with; `../structures.js` must agree. `check_nv.py` lists where nerves and vessels touch other structures. `measure.py` compares the finished parts with published distances and lists those outside the published range. Lengths are in millimeters: x radial, y distal, z palmar.
 
 ## Wrist correction
 

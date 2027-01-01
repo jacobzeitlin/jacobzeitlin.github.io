@@ -144,24 +144,26 @@ canvas.addEventListener('keydown', e => {
 });
 
 /* ---------- what is shown ---------- */
+const CLEAR = { vertexColors: true, roughness: 0.5, transparent: true, opacity: 0.5, depthWrite: false };     // spaces and zones: films in their own colors
 const LOOK = {                       // color of the layer dot, and how the material looks
   skin: { css: '#d39a7c' }, landmark: { css: '#8fcf78', vertexColors: true, roughness: 0.8 }, nail: { css: '#f3cfc2', vertexColors: true, roughness: 0.4 },
   nerve: { css: '#f2c521', color: 0xf0bd12, roughness: 0.5 }, artery: { css: '#e0403a', color: 0xcf2420, roughness: 0.42 }, vein: { css: '#5478e6', color: 0x3558c4, roughness: 0.45 },
   muscle: { css: '#b9473c', vertexColors: true, roughness: 0.66 }, tendon: { css: '#f1ebdb', color: 0xd9d3c1, roughness: 0.46 },
   sheath: { css: '#94afe6', color: 0x92aee2, roughness: 0.5 }, fascia: { css: '#b9c4cc', color: 0xa9b6c0, roughness: 0.55 }, ligament: { css: '#7cc9ae', color: 0x84c4ac, roughness: 0.6 }, capsule: { css: '#cf9ac8', color: 0xbf86b8, roughness: 0.6 },
   bone: { css: '#dcbd85', vertexColors: true, roughness: 0.62 },
+  space: { css: '#4fbcbc', ...CLEAR }, zone: { css: '#9d8ee0', ...CLEAR },
 };
-const parts = {}, ghost = new THREE.Mesh(), hidden = new Set(), shown = Object.fromEntries(layers.map(([k]) => [k, !['landmark', 'vein', 'capsule'].includes(k)]));     // the rest start on
-const filmy = id => /^(syn_|ub$|rb$|c\ds$|fcrs$)/.test(id);      // synovial sheaths are see-through, so the tendons show inside
-const hot = new THREE.MeshStandardMaterial({ color: 0xff8a5c, emissive: 0x6a2008, roughness: 0.55 });
+const parts = {}, ghost = new THREE.Mesh(), hidden = new Set(), shown = Object.fromEntries(layers.map(([k]) => [k, !['landmark', 'vein', 'capsule', 'space', 'zone'].includes(k)]));     // the rest start on
+const filmy = id => /^(syn_|ub$|rb$|c\ds$|fcrs$|sp_|zn_)/.test(id);      // synovial sheaths, spaces and zones are see-through, so what they hold shows inside
+const hot = new THREE.MeshStandardMaterial({ color: 0xff8a5c, emissive: 0x6a2008, roughness: 0.55 }), glow = new THREE.MeshStandardMaterial({ color: 0xff8a5c, emissive: 0x6a2008, roughness: 0.55, transparent: true, opacity: 0.6, depthWrite: false });
 let chosen = null, solo = false, skin, veil, skinMode = 'clear', under = null;
 let scope = null, before = null;                                 // the region or ready-made view on screen; what was shown before a ready-made view changed it
 const within = (id, L) => !scope || scope.all.has(id) || !!scope.set && !scope.layers.has(L);      // a layer that a view does not use can still be turned on, whole
 function refresh() {
   for (const [id, o] of Object.entries(parts)) {
     const L = o.userData.layer;
-    o.visible = id === chosen || within(id, L) && (solo ? L === 'bone' : (shown[L] || skinMode === 'solid' && /^nail_plate/.test(id)) && !hidden.has(id));     // skin alone still has its nails
-    o.material = id === chosen ? hot : o.userData.look; o.renderOrder = id !== chosen && filmy(id) ? 1 : 0;
+    o.visible = id === chosen || within(id, L) && (solo ? L === 'bone' || L === 'tendon' && structures[chosen].layer === 'zone' : (shown[L] || skinMode === 'solid' && /^nail_plate/.test(id)) && !hidden.has(id));     // skin alone still has its nails
+    const clear = CLEAR === o.userData.clear; o.material = id !== chosen ? o.userData.look : clear ? glow : hot; o.renderOrder = filmy(id) && (clear || id !== chosen) ? 1 : 0;
   }
   ghost.visible = !!chosen; if (chosen) ghost.geometry = parts[chosen].geometry;
   const bare = solo && structures[chosen].layer !== 'landmark';      // a landmark makes no sense without the skin
@@ -181,7 +183,7 @@ function refresh() {
   $('only').setAttribute('aria-pressed', solo); draw();
 }
 /* layer buttons: a group with one layer turns it on and off, the others open to their parts */
-const LAYER = Object.fromEntries([['skin', 'Skin'], ...layers]), GROUPS = [['Skin', 'skin landmark nail'], ['Nerves', 'nerve'], ['Vessels', 'artery vein'], ['Muscles', 'muscle'], ['Tendons', 'tendon sheath fascia'], ['Joints', 'ligament capsule'], ['Bones', 'bone']];
+const LAYER = Object.fromEntries([['skin', 'Skin'], ...layers]), GROUPS = [['Skin', 'skin landmark nail'], ['Nerves', 'nerve'], ['Vessels', 'artery vein'], ['Muscles', 'muscle'], ['Tendons', 'tendon sheath zone'], ['Fascia', 'fascia space'], ['Joints', 'ligament capsule'], ['Bones', 'bone']];
 const dot = k => { const i = el('i'); i.style.setProperty('--c', LOOK[k].css); return i; };
 const layerButton = k => { const b = el('button', { onclick: () => toggle(k) }, dot(k), LAYER[k]); b.dataset.layer = k; return b; };
 for (const [name, keys] of GROUPS) {
@@ -365,7 +367,7 @@ async function load() {
       veil = new THREE.Group();
       const depth = new THREE.Mesh(o.geometry, new THREE.MeshBasicMaterial({ colorWrite: false })), haze = new THREE.Mesh(o.geometry, veilMaterial());
       depth.renderOrder = 2; depth.material.transparent = true; haze.renderOrder = 3; veil.add(depth, haze);
-    } else { o.userData.id = id; o.userData.look = filmy(id) ? film : /^(hood|[ru]sb|junct)_/.test(id) ? look.hood : look[L]; parts[id] = o; }
+    } else { o.userData.id = id; o.userData.clear = (L === 'space' || L === 'zone') && CLEAR; o.userData.look = o.userData.clear ? look[L] : filmy(id) ? film : /^(hood|[ru]sb|junct)_/.test(id) ? look.hood : look[L]; parts[id] = o; }
   }
   root.add(veil, ghost); ghost.renderOrder = 4; ghost.frustumCulled = false;      // the chosen structure also shows faintly through whatever covers it
   ghost.material = new THREE.MeshBasicMaterial({ color: 0xff8a5c, transparent: true, opacity: 0.42, depthTest: false, depthWrite: false });

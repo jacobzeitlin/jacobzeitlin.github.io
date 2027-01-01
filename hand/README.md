@@ -3,7 +3,8 @@
 Interactive 3D hand for iPhone and other phones. Static files, no build step: serve this folder from any path (all links are relative).
 
 - `index.html`, `style.css`, `app.js`: the viewer
-- `structures.js`: name, description and related structures for each of the 510 parts, keyed by node name in the model
+- `structures.js`: name, description and related structures for each of the 578 parts, keyed by node name in the model
+- `views.js`: the regions, the ready-made views, and the links between muscles and nerves
 - `models/hand.glb`: the model, one named node per structure, plus the skin
 - `vendor/three.min.js`: three.js 0.187.0, only the parts used (made from `source/three-entry.js`)
 - `source/`: the scripts that build the model, see [source/README.md](source/README.md)
@@ -16,17 +17,19 @@ House style: American spelling, "long finger" and "small finger" (never middle o
 
 | Layer | Parts | Where the shapes come from |
 |---|---|---|
-| Landmarks | 30 | Creases, reference lines, points that can be felt and the anatomic snuffbox, all drawn on this hand's skin |
+| Landmarks | 31 | Creases, reference lines, points that can be felt and the anatomic snuffbox, drawn on this hand's skin, and the watershed line on the radius |
 | Nails | 40 | Eight parts per digit, modeled |
-| Nerves | 37 | Modeled |
-| Arteries | 36 | Modeled |
+| Nerves | 39 | Modeled |
+| Arteries | 38 | Modeled |
 | Veins | 26 | Modeled |
-| Bones | 33 | Atlas (Z-Anatomy and BodyParts3D), with the wrist repositioned. Sesamoids from Open3DModel |
+| Bones | 34 | Atlas (Z-Anatomy and BodyParts3D), with the wrist repositioned. Sesamoids from Open3DModel, except the one at the thumb IP joint, which is modeled |
 | Muscles | 32 | Atlas, refitted. Palmar interossei from Open3DModel. Palmaris brevis modeled for this app |
-| Tendons | 46 | Atlas, refitted, with the FDS division remodeled and the terminal extensor and FDP insertions corrected. Hoods, lateral bands and juncturae from Open3DModel. Sagittal bands modeled |
+| Tendons | 51 | Atlas, refitted, with the FDS division remodeled, the terminal extensor and FDP insertions corrected, and the first three extensor compartments put in their places on the radius. Hoods, lateral bands and juncturae from Open3DModel. Sagittal bands, the adductor aponeurosis and the slip of APL to the trapezium modeled |
 | Sheaths | 54 | Pulleys, synovial sheaths and vincula, modeled |
-| Fascia | 8 | Palmar aponeurosis from the atlas. Its transverse fibers, the extensor retinaculum and the pulp septa modeled |
-| Ligaments | 152 | Finger, thumb, wrist, web and skin ligaments, the flexor retinaculum and the ligaments of the extensor mechanism modeled. Metacarpal and pisotriquetral ligaments from Open3DModel. Pisohamate and pisometacarpal ligaments from the atlas |
+| Flexor zones | 34 | Clear sleeves over the flexor tendons, modeled: seven for each finger, three for the thumb, and zones 3 to 5 |
+| Fascia | 16 | Palmar aponeurosis from the atlas. Its transverse fibers, the septa of Legueu and Juvara, the extensor retinaculum with its septa and deep layer, the thin parts of the flexor retinaculum, and the pulp septa modeled |
+| Spaces | 12 | Deep spaces of the hand, carpal tunnel, ulnar tunnel zones and space of Poirier, modeled. They fill the gap between their walls and are drawn slightly open |
+| Ligaments | 155 | Finger, thumb, wrist, web and skin ligaments, the transverse carpal ligament and the ligaments of the extensor mechanism modeled. Metacarpal and pisotriquetral ligaments from Open3DModel. Pisohamate and pisometacarpal ligaments from the atlas |
 | Capsules | 16 | Open3DModel. Thumb base modeled |
 
 "Modeled" means built on this hand's bones and tendons from published descriptions, which the app's About panel links. Those shapes have not been checked against a specimen.

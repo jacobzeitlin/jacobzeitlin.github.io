@@ -2,7 +2,7 @@
 // Each entry: layer, group (for the list), name, finger, line (one sentence), facts [[label, text]], see (related ids), also (extra search words).
 const K=['thumb','index','long','ring','small'],F=['thumb','index finger','long finger','ring finger','small finger'],C=F.map(f=>f[0].toUpperCase()+f.slice(1));
 const D=['first','second','third','fourth','fifth'],O=['First','Second','Third','Fourth','Fifth'];
-export const layers=[['landmark','Landmarks'],['nail','Nails'],['nerve','Nerves'],['artery','Arteries'],['vein','Veins'],['muscle','Muscles'],['tendon','Tendons'],['sheath','Sheaths'],['fascia','Fascia'],['ligament','Ligaments'],['capsule','Capsules'],['bone','Bones']];
+export const layers=[['landmark','Landmarks'],['nail','Nails'],['nerve','Nerves'],['artery','Arteries'],['vein','Veins'],['muscle','Muscles'],['tendon','Tendons'],['sheath','Sheaths'],['zone','Flexor zones'],['fascia','Fascia'],['space','Spaces'],['ligament','Ligaments'],['capsule','Capsules'],['bone','Bones']];
 export const structures={};
 let layer,group;
 const add=(id,name,line,facts={},see=[],also='',finger='')=>structures[id]={layer,group,name,finger,line,facts:Object.entries(facts),see,also};
@@ -18,7 +18,8 @@ ner('n_pcb','Palmar cutaneous branch, median nerve','Leaves the nerve well proxi
 ner('n_ain','Anterior interosseous nerve','Runs on the interosseous membrane, deep to pronator quadratus.',{Muscles:'FPL, FDP to the index and long fingers, and pronator quadratus',Joints:'Palmar wrist'},['pq','a_aia','iom'],'AIN median');
 const NW=['index and long','long and ring','ring and small'];
 [2,3].forEach((j,k)=>ner('n_cpd'+j,`Common palmar digital nerve, ${['second','third'][k]}`,'Divides in the distal palm, before the common artery does.',{From:'Median nerve',Skin:`Facing sides of the ${NW[k]} fingers`},[`n_pd_${K[j-1]}_u`,`n_pd_${K[j]}_r`,'a_cpd'+j,'n_median'],'web',''));
-ner('n_comm','Communicating branch','Joins the ulnar and median digital nerves in the palm (Berrettini). Common, but not constant.',{Links:'Fourth and third common palmar digital nerves'},['n_cpd3','n_cpd4','a_spa'],'ramus communicans Berrettini');
+ner('n_comm','Communicating branch','Joins the ulnar and median digital nerves in the palm (Berrettini). Found in about 6 in 10 hands.',{Links:'Fourth and third common palmar digital nerves'},['n_cpd3','n_cpd4','a_spa'],'ramus communicans Berrettini');
+ner('n_rca','Riche-Cannieu connection','Joins the median and ulnar motor branches in the thenar muscles, in about half of hands.',{Links:'Recurrent motor branch of the median nerve and deep branch of the ulnar nerve','Why it matters':'Thenar muscles can keep working after a median nerve injury'},['n_rmb','n_ulnar_deep','fpb_d'],'Riche Cannieu anastomosis communicating');
 group='Ulnar nerve';
 ner('n_ulnar','Ulnar nerve','Enters the hand through the ulnar tunnel (Guyon’s canal), on the ulnar side of the artery.',{Muscles:'In the forearm: FCU, and FDP to the ring and small fingers. In the hand: hypothenar muscles, interossei, third and fourth lumbricals, adductor pollicis, and usually the deep head of FPB',Skin:'Small finger and the ulnar half of the ring finger'},['n_ulnar_sup','n_ulnar_deep','a_ulnar','pcl'],'Guyon');
 ner('n_ulnar_sup','Superficial branch, ulnar nerve','Divides into the digital nerves of the ring and small fingers.',{Muscles:'Palmaris brevis',Skin:'Palmar small finger and the ulnar half of the ring finger'},['n_ulnar','n_cpd4','n_pd_small_u','pb'],'sensory');
@@ -27,6 +28,7 @@ ner('n_cpd4','Common palmar digital nerve, fourth','Divides in the distal palm, 
 ner('n_dub','Dorsal branch, ulnar nerve','Leaves the nerve in the distal forearm and passes under FCU to the back of the hand.',{Skin:'Ulnar side of the dorsal hand, small finger and part of the ring finger; varies'},['n_ulnar','fcu','n_dd_small_u'],'dorsal sensory cutaneous branch DSBUN');
 group='Radial nerve';
 ner('n_srn','Superficial branch, radial nerve','Comes out from under the brachioradialis tendon and branches over the radial wrist.',{Skin:'Radial side of the dorsal hand, thumb, index and long fingers; varies'},['br','c1s','n_dd_thumb_u','ar_snuffbox'],'SRN SBRN sensory Wartenberg');
+ner('n_lacn','Lateral antebrachial cutaneous nerve','Runs under the skin beside the radial artery. It often joins the superficial radial nerve.',{From:'Musculocutaneous nerve',Skin:'Radial forearm, to the base of the thenar eminence'},['a_radial','n_srn','fcr'],'LACN LABC musculocutaneous');
 ner('n_pin','Posterior interosseous nerve','Its last part runs in the floor of the fourth extensor compartment.',{Muscles:'Finger and thumb extensors, APL and ECU, through branches that leave in the forearm',Joints:'Dorsal wrist capsule'},['c4s','cap_wrist','a_pia'],'PIN terminal branch');
 const palmFrom=[['Median nerve','Median nerve'],['Median nerve','Second common palmar digital nerve'],['Second common palmar digital nerve','Third common palmar digital nerve'],['Third common palmar digital nerve','Fourth common palmar digital nerve'],['Fourth common palmar digital nerve','Superficial branch of the ulnar nerve']],
  palmSee=[['n_median','n_median'],['n_median','n_cpd2'],['n_cpd2','n_cpd3'],['n_cpd3','n_cpd4'],['n_cpd4','n_ulnar_sup']],RU=[['r','Radial'],['u','Ulnar']];
@@ -43,6 +45,8 @@ const art=(id,name,line,From,Supplies,see,also,finger)=>add(id,name,line,{From,S
 group='Radial artery and deep arch';
 art('a_radial','Radial artery','Crosses the snuffbox, then passes between the heads of the first dorsal interosseous.','Brachial artery','Thumb, radial index finger and the deep palmar arch',['a_dpa','a_spb','a_princeps','ar_snuffbox'],'pulse');
 art('a_dpa','Deep palmar arch','Lies across the metacarpal bases, deep to the flexor tendons.','Mainly the radial artery, joined by the deep branch of the ulnar artery','Palmar metacarpal arteries and the interossei',['a_radial','a_dpb','a_pma','n_ulnar_deep'],'DPA');
+art('a_scaph_d','Scaphoid branches, dorsal','Enter along the dorsal ridge of the scaphoid and run back to its proximal pole.','Radial artery, in the snuffbox','70 to 80% of the scaphoid, including the whole proximal pole',[c('Scaphoid'),'a_radial','a_scaph_p'],'scaphoid blood supply nonunion avascular necrosis proximal pole');
+art('a_scaph_p','Scaphoid branches, palmar','Enter near the scaphoid tubercle.','Radial artery or its superficial palmar branch','20 to 30% of the scaphoid, at its distal end',[c('Scaphoid'),'a_spb','a_scaph_d'],'scaphoid blood supply tubercle distal pole');
 art('a_spb','Superficial palmar branch, radial artery','Crosses or passes through the thenar muscles. Its size varies.','Radial artery, at the wrist','Thenar muscles; may complete the superficial arch',['a_radial','a_spa','apb'],'');
 art('a_princeps','Princeps pollicis artery','Runs along the ulnar side of the first metacarpal, then divides.','Radial artery, as it enters the palm','Both sides of the thumb',['a_pd_thumb_r','a_pd_thumb_u','a_radial'],'first palmar metacarpal artery',F[0]);
 art('a_radialis_indicis','Radialis indicis artery','The radial digital artery of the index finger. Its origin varies.','Shown from the radial artery; may come from either arch','Radial side of the index finger',['a_radial','n_pd_index_r','a_pd_index_u'],'proper digital artery',F[1]);
@@ -55,6 +59,8 @@ four.slice(1).forEach((j,k)=>art('a_cpd'+j,`Common palmar digital artery, ${['se
 group='Finger and thumb arteries';
 five.forEach(i=>RU.forEach(([s,S],k)=>{if(i===1&&!k)return;
  art(`a_pd_${K[i]}_${s}`,`${S} digital artery`,i?'Lies dorsal and lateral to the digital nerve in the finger.':'Runs with the digital nerve of the thumb.',i?(i===4&&k?'Superficial palmar arch':`${['Second','Third','Fourth'][k?i-1:i-2]} common palmar digital artery`):'Princeps pollicis artery',`${S} side of the ${i?'finger':'thumb'}`,[`n_pd_${K[i]}_${s}`,'a_arch_'+K[i],i?(i===4&&k?'a_spa':'a_cpd'+(k?i+1:i)):'a_princeps'],'proper palmar digital artery PDA',F[i]);}));
+structures.a_dpa.facts.push(['Complete in','About 95% of hands']);structures.a_spa.facts.push(['Complete in','About 80% of hands']);
+for(const [a,b] of [['index_u','ulnar'],['long_u','ulnar'],['ring_r','radial'],['small_r','radial']])structures['a_pd_'+a].facts.push(['Size',`Usually the larger of the two: the ${b} artery in the ${a[0]==='i'||a[0]==='l'?'index and long':'ring and small'} fingers`]);
 five.forEach(i=>art('a_arch_'+K[i],i?'Digital arterial arches':'Digital arterial arches',i?'Join the two digital arteries near the PIP and DIP joints and in the pulp.':'Join the two digital arteries near the IP joint and in the pulp.','Both digital arteries',`Joints, ${i?'vincula, ':''}pulp and nail bed`,[i===1?'a_radialis_indicis':`a_pd_${K[i]}_r`,`a_pd_${K[i]}_u`,...(i?['vinc_'+K[i]]:[]),'nail_bed_'+K[i]],'transverse palmar arch nail bed',F[i]));
 group='Dorsal hand arteries';
 four.forEach(j=>art('a_dma'+j,`Dorsal metacarpal artery, ${['first','second','third','fourth'][j-1]}`,j===1?'Runs on or in the first dorsal interosseous toward the index finger.':'Runs on the interosseous muscle to the web.',j===1?'Radial artery, in the snuffbox':'Dorsal carpal arch and perforating branches of the deep arch',j===1?'Skin over the proximal index finger':`Dorsal skin of the ${NW[j-2]} fingers near the web`,['dio'+j,j===1?'a_radial':'a_dca'],'DMA '+(j===1?'FDMA kite flap':'')));
@@ -72,7 +78,7 @@ const VN='Vein patterns vary a great deal; one common form is shown.';
 group='Dorsal veins';
 five.forEach(i=>vei('v_dd_'+K[i],'Dorsal digital veins',i?'The main veins of the finger. Arches join them over the phalanges.':'The main veins of the thumb.',i?'Finger, nail bed and pulp':'Thumb, nail bed and pulp',i?(i===4?'Dorsal metacarpal veins, on the ulnar side':'Dorsal metacarpal veins'):'Cephalic vein',[i?'v_dmv'+i:'v_ceph','v_pd_'+K[i],'n_dd_'+K[i]+'_u'],'replant',F[i]));
 four.forEach(j=>vei('v_dmv'+j,`Dorsal metacarpal vein, ${['first','second','third','fourth'][j-1]}`,'Lies in the fat under the skin, superficial to the extensor tendons.','Dorsal veins of the neighboring fingers','Dorsal venous network',['v_dvn','v_ic'],''));
-vei('v_dvn','Dorsal venous network','Cross links between the dorsal metacarpal veins. '+'Its pattern varies.','Dorsal hand','Cephalic and basilic veins',['v_ceph','v_bas','v_dmv2'],'dorsal venous arch IV');
+vei('v_dvn','Dorsal venous network','Cross links between the dorsal metacarpal veins, in the middle layer of the dorsal fat.','Dorsal hand','Cephalic and basilic veins',['v_ceph','v_bas','v_dmv2'],'dorsal venous arch IV');
 vei('v_ic','Intercapitular veins','Pass between the metacarpal heads, from the palm to the back of the hand.','Palmar digital and web veins','Dorsal metacarpal veins',['v_nat','v_dmv3'],'');
 vei('v_perf1','Perforating vein, first web','Joins the deep and dorsal veins through the first web space.','Deep palmar veins','Dorsal veins of the radial hand',['v_radial','v_ceph'],'');
 group='Forearm veins';
@@ -107,6 +113,7 @@ mus('odm','Opponens digiti minimi','The deepest hypothenar muscle.','Hook of the
 group='Lumbricals';
 const lumO=['Radial side of the index FDP tendon','Radial side of the long finger FDP tendon','Facing sides of the long and ring finger FDP tendons','Facing sides of the ring and small finger FDP tendons'];
 four.forEach(i=>mus('lum'+i,O[i-1]+' lumbrical','Passes palmar to the deep transverse metacarpal ligament.',lumO[i-1],`Radial lateral band of the ${F[i]}’s extensor hood`,'Extends the PIP and DIP joints and helps flex the MCP joint',i<3?'Median nerve':DU,['fdp_'+K[i],'hood_'+K[i],'lb_'+K[i]],'intrinsic '+F[i]));
+structures.lum3.facts.push(['Varies','The median nerve supplies it too in about 6 in 10 hands']);
 group='Interossei';
 const dioS=['radial side of the index finger','radial side of the long finger','ulnar side of the long finger','ulnar side of the ring finger'],dioA=['Moves the index finger away from the long finger','Moves the long finger to the radial side','Moves the long finger to the ulnar side','Moves the ring finger away from the long finger'],dioF=[1,2,2,3];
 four.forEach(i=>mus('dio'+i,O[i-1]+' dorsal interosseous',`Fills the space between the ${D[i-1]} and ${D[i]} metacarpals.`,`Facing sides of the ${D[i-1]} and ${D[i]} metacarpals`,i===1?'Mainly the radial base of the index finger’s proximal phalanx':`Base of the proximal phalanx and extensor hood, ${dioS[i-1]}`,i===1?dioA[0]+' and flexes its MCP joint; braces it in pinch':dioA[i-1]+'; flexes the MCP joint and extends the IP joints',DU,['hood_'+K[dioF[i-1]],mc(i-1),mc(i)],'intrinsic DI FDI abduct'));
@@ -138,12 +145,12 @@ ten('fcu','Flexor carpi ulnaris tendon','Ends on the pisiform; its pull carries 
 ten('pl','Palmaris longus tendon','Runs superficial to the flexor retinaculum. Absent in some people.','Flexor retinaculum and palmar aponeurosis','Tightens the palmar aponeurosis and weakly flexes the wrist','Median nerve',{},['apo','tcl'],'PL');
 group='Extensor tendons';
 const X=(n,s='')=>({Compartment:n+s});
-four.forEach(i=>ten('edc_'+K[i],'Extensor digitorum tendon',i===4?'Varies: it can be absent, or a branch shared with the ring finger.':'Its central slip carries on over the PIP joint.','Extensor hood, and the dorsal base of the middle phalanx through the central slip','Extends the MCP joint; extends the PIP joint with the intrinsic muscles',PIN,X('Fourth'),['hood_'+K[i],'edc_m',i===1?'ei':i===4?'edm':'junct_long_ring'],'EDC communis central slip',F[i]));
+four.forEach(i=>ten('edc_'+K[i],'Extensor digitorum tendon',i===4?'Varies: it can be absent, or a branch shared with the ring finger.':'Joins the extensor hood over the MCP joint and goes on as the central slip.','Extensor hood, and the middle phalanx through the central slip','Extends the MCP joint; extends the PIP joint with the intrinsic muscles',PIN,X('Fourth'),['hood_'+K[i],'cslip_'+K[i],'edc_m',i===1?'ei':i===4?'edm':'junct_long_ring'],'EDC communis',F[i]));
 ten('ei','Extensor indicis tendon','Lies on the ulnar side of the index EDC tendon.','Extensor hood of the index finger','Extends the index finger on its own',PIN,X('Fourth'),['ei_m','edc_index','hood_index'],'EIP proprius');
-ten('edm','Extensor digiti minimi tendon','Lies on the ulnar side of the small finger’s EDC tendon. It usually has two slips; one is shown.','Extensor hood of the small finger','Extends the small finger on its own',PIN,X('Fifth'),['edm_m','edc_small','hood_small'],'EDM EDQ');
+ten('edm','Extensor digiti minimi tendon','Lies on the ulnar side of the small finger’s EDC tendon. It has two slips in about 3 of 4 hands.','Extensor hood of the small finger','Extends the small finger on its own',PIN,X('Fifth'),['edm_m','edc_small','hood_small'],'EDM EDQ');
 ten('epl','Extensor pollicis longus tendon','Turns round Lister’s tubercle on the dorsal radius.','Dorsal base of the thumb’s distal phalanx','Extends the thumb IP joint and lifts the thumb dorsally',PIN,X('Third'),['epl_m','c3s','epb'],'EPL Lister');
 ten('epb','Extensor pollicis brevis tendon','Runs with abductor pollicis longus along the radial wrist.','Dorsal base of the thumb’s proximal phalanx','Extends the thumb MCP joint',PIN,X('First'),['epb_m','apl','c1s'],'EPB');
-ten('apl','Abductor pollicis longus tendon','Often has several slips; one is shown.','Radial base of the first metacarpal, often the trapezium too','Abducts and extends the thumb at the CMC joint',PIN,X('First'),['apl_m','epb','c1s'],'APL');
+ten('apl','Abductor pollicis longus tendon','Often has several slips. Two are shown.','Radial base of the first metacarpal; a slip to the trapezium in most hands','Abducts and extends the thumb at the CMC joint',PIN,X('First'),['apl_m','epb','c1s',c('Trapezium')],'APL');
 ten('ecrl','Extensor carpi radialis longus tendon','The more radial of the two radial wrist extensors.','Dorsal base of the second metacarpal','Extends and radially deviates the wrist','Radial nerve',X('Second'),['ecrb','c2s',mc(1)],'ECRL');
 ten('ecrb','Extensor carpi radialis brevis tendon','The most central wrist extensor.','Dorsal base of the third metacarpal','Extends the wrist','Radial nerve or one of its branches; varies',X('Second'),['ecrl','c2s',mc(2)],'ECRB');
 ten('ecu','Extensor carpi ulnaris tendon','Runs in a groove beside the ulnar styloid.','Ulnar base of the fifth metacarpal','Extends and ulnar deviates the wrist, and steadies the distal radioulnar joint',PIN,X('Sixth'),['ecu_m','c6s',mc(4)],'ECU');
@@ -151,7 +158,9 @@ ten('br','Brachioradialis tendon','The only tendon here that ends on the radius.
 group='Extensor mechanism';
 const att=(id,name,line,Attaches,Role,see,also,finger)=>add(id,name,line,{Attaches,Role},see,also,finger);
 four.forEach(i=>att('hood_'+K[i],'Extensor hood','Where the extensor tendon meets the intrinsic muscles, over the proximal phalanx.','Extensor tendon in the midline; interosseous and lumbrical tendons at its edges','Lets the intrinsic muscles flex the MCP joint and extend the IP joints',['edc_'+K[i],'lb_'+K[i],'rsb_'+K[i]],'dorsal aponeurosis expansion apparatus',F[i]));
-four.forEach(i=>att('lb_'+K[i],'Lateral bands and terminal tendon','Pass either side of the PIP joint and join over the middle phalanx.','Dorsal base of the distal phalanx','Extend the DIP joint, and the PIP joint with the central slip',['hood_'+K[i],'tri_'+K[i],'rorl_'+K[i]],'conjoined lateral band',F[i]));
+four.forEach(i=>att('cslip_'+K[i],'Central slip','The middle part of the extensor tendon, over the PIP joint.','Dorsal base of the middle phalanx','Extends the PIP joint. Loss of it leads to a boutonnière deformity.',['edc_'+K[i],'lb_'+K[i],'tri_'+K[i],ph('Middle',i)],'boutonniere central band',F[i]));
+att('adap_thumb','Adductor aponeurosis','Spreads from the adductor pollicis over the ulnar side of the thumb MCP joint.','Adductor pollicis to the extensor pollicis longus tendon','Covers the ulnar collateral ligament. A torn ligament can come to lie superficial to it (Stener lesion).',['adp_o','ucl_mcp_thumb','epl','usb_thumb'],'Stener gamekeeper skier hood',F[0]);
+four.forEach(i=>att('lb_'+K[i],'Lateral bands and terminal tendon','Pass either side of the PIP joint and join over the middle phalanx.','Dorsal base of the distal phalanx','Extend the DIP joint, and the PIP joint with the central slip',['cslip_'+K[i],'hood_'+K[i],'tri_'+K[i],'rorl_'+K[i]],'conjoined lateral band',F[i]));
 [['r','Radial'],['u','Ulnar']].forEach(([s,S])=>five.forEach(i=>att(s+'sb_'+K[i],S+' sagittal band','Wraps the side of the MCP joint.',i?'Extensor tendon to the volar plate and deep transverse metacarpal ligament':'Extensor tendons to the volar plate','Keeps the extensor tendon centered over the metacarpal head',[(s==='r'?'u':'r')+'sb_'+K[i],i?'edc_'+K[i]:'epl','vp_mcp_'+K[i]],'',F[i])));
 [[1,2],[2,3],[3,4]].forEach(([a,b])=>att(`junct_${K[a]}_${K[b]}`,'Junctura tendinum','Band between neighboring extensor tendons, proximal to the MCP joints. Its form varies.',`EDC tendons of the ${F[a]} and ${F[b]}`,'Shares pull between the tendons and limits how far one finger extends alone',['edc_'+K[a],'edc_'+K[b]],'juncturae intertendinous connection',`${K[a]} to ${K[b]}`));
 
@@ -183,6 +192,9 @@ group='Distal radioulnar joint';
 lig('prul','Palmar radioulnar ligament','Palmar edge of the triangular fibrocartilage complex.','Palmar edge of the sigmoid notch of the radius','Fovea and styloid of the ulna','Stabilizes the distal radioulnar joint',['drul','tfcc'],'TFCC DRUJ PRUL volar');
 lig('drul','Dorsal radioulnar ligament','Dorsal edge of the triangular fibrocartilage complex.','Dorsal edge of the sigmoid notch of the radius','Fovea and styloid of the ulna','Stabilizes the distal radioulnar joint',['prul','tfcc'],'TFCC DRUJ DRUL');
 lig('tfcc','Triangular fibrocartilage disc','Lies between the ulnar head and the carpus.','Ulnar edge of the radius','Fovea and styloid of the ulna, with the radioulnar ligaments','Carries load from the ulnar carpus to the ulna',['prul','drul',c('Triquetrum')],'TFCC articular disc');
+lig('mh','Meniscus homologue','Soft tissue that fills the gap between the disc and the triquetrum.','Ulnar edge of the disc and the ulnar styloid','Triquetrum','Part of the triangular fibrocartilage complex',['tfcc','ucl_w',c('Triquetrum')],'TFCC homolog');
+lig('ucl_w','Ulnar collateral ligament of the wrist','Thickening of the capsule on the ulnar side of the wrist.','Ulnar styloid','Triquetrum','Part of the triangular fibrocartilage complex',['mh','ecus','ut'],'UCL TFCC ulnocarpal');
+att('ecus','ECU subsheath','Its own sheath deep to the extensor retinaculum.','Edges of the groove on the ulnar head','Keeps the ECU tendon in its groove as the forearm turns',['ecu','c6s','er','tfcc'],'extensor carpi ulnaris subluxation TFCC');
 group='Forearm';
 lig('iom','Interosseous membrane','Distal part shown.','Interosseous border of the radius','Interosseous border of the ulna','Joins the two forearm bones and gives origin to deep muscles',['dob','a_aia','n_ain'],'IOM');
 lig('dob','Distal oblique bundle','Thick band in the distal interosseous membrane. Not present in every forearm.','Distal ulnar shaft','Distal radius, near the sigmoid notch','Helps steady the distal radioulnar joint',['iom','drul','prul'],'DOB');
@@ -212,10 +224,10 @@ lig('pisohamate','Pisohamate ligament','Continues the pull of the FCU tendon.','
 lig('pisometacarpal','Pisometacarpal ligament','Continues the pull of the FCU tendon.','Pisiform','Palmar base of the fifth metacarpal','Anchors the pisiform',['fcu','pisohamate'],'');
 lig('pisotriquetral','Pisotriquetral ligaments','Bind the pisiform to the bone beneath it.','Pisiform','Palmar triquetrum','Steady the pisiform when FCU pulls',['pisohamate',c('Pisiform'),c('Triquetrum')],'');
 group='Carpal and ulnar tunnels';
-att('tcl','Flexor retinaculum','Roof of the carpal tunnel (transverse carpal ligament).','Scaphoid tubercle and trapezium ridge to the pisiform and hook of the hamate','Holds the flexor tendons in the carpal tunnel and gives origin to thenar and hypothenar muscles',['ub','pl','apb'],'TCL transverse carpal ligament carpal tunnel');
+att('tcl','Transverse carpal ligament','The strong middle part of the flexor retinaculum, and the roof of the carpal tunnel.','Scaphoid tubercle and trapezium ridge to the pisiform and hook of the hamate','Holds the flexor tendons in the carpal tunnel and gives origin to thenar and hypothenar muscles',['frp','frd','sp_carpal','apb'],'TCL flexor retinaculum carpal tunnel');
 att('pcl','Palmar carpal ligament','Thin roof of the ulnar tunnel (Guyon’s canal).','Pisiform and FCU to the flexor retinaculum','Covers the ulnar nerve and artery at the wrist',['n_ulnar','a_ulnar','tcl'],'Guyon volar carpal ligament');
 group='Thumb CMC joint';
-lig('aol','Anterior oblique ligament','Also called the beak ligament.','Palmar trapezium','Palmar ulnar base (beak) of the first metacarpal','Steadies the palmar side of the joint',['ucl_cmc_thumb','drl'],'AOL beak volar trapeziometacarpal basal joint');
+lig('aol','Anterior oblique ligament','Also called the beak ligament. Thinner than the dorsal ligaments.','Palmar trapezium','Palmar ulnar base (beak) of the first metacarpal','Steadies the palmar side of the joint',['ucl_cmc_thumb','drl'],'AOL beak volar trapeziometacarpal basal joint');
 lig('ucl_cmc_thumb','Ulnar collateral ligament, CMC joint','Ulnar to the anterior oblique ligament.','Trapezium ridge and flexor retinaculum','Palmar ulnar base of the first metacarpal','Steadies the ulnar palmar side of the joint',['aol','iml'],'UCL trapeziometacarpal basal joint',F[0]);
 lig('drl','Dorsoradial ligament','One of three stout dorsal ligaments.','Dorsoradial tubercle of the trapezium','Dorsal base of the first metacarpal','A main stabilizer of the thumb CMC joint',['dcl','pol'],'DRL dorsal deltoid trapeziometacarpal basal joint');
 lig('dcl','Dorsal central ligament','Middle of the three dorsal ligaments.','Dorsoradial tubercle of the trapezium','Dorsal base of the first metacarpal','A main stabilizer of the thumb CMC joint',['drl','pol'],'DCL dorsal deltoid trapeziometacarpal basal joint');
@@ -237,7 +249,7 @@ five.forEach(i=>{group=C[i]+' joints';if(i)lig('checkrein_'+K[i],'Checkrein liga
     lig(s+'acl'+t,`Accessory ${S.toLowerCase()} collateral ligament, ${J} joint`,'Lies palmar to the proper collateral ligament.',`${S} side of the ${a}`,'Edge of the volar plate','Stabilizes the joint from side to side when it is straight',[s+'cl'+t,'vp'+t],s.toUpperCase()+'CL ACL accessory',F[i]);}}});
 
 group='Extensor mechanism ligaments';
-four.forEach(i=>att('tri_'+K[i],'Triangular ligament','Thin sheet over the middle phalanx.','Between the two lateral bands, distal to the central slip','Stops the lateral bands sliding palmarward',['lb_'+K[i],'edc_'+K[i]],'',F[i]));
+four.forEach(i=>att('tri_'+K[i],'Triangular ligament','Thin sheet over the middle phalanx.','Between the two lateral bands, distal to the central slip','Stops the lateral bands sliding palmarward',['lb_'+K[i],'cslip_'+K[i]],'',F[i]));
 [['r','radial'],['u','ulnar']].forEach(([s,S])=>four.forEach(i=>att(s+'trl_'+K[i],`Transverse retinacular ligament, ${S}`,'Short band at the side of the PIP joint.','Flexor sheath at the PIP joint to the edge of the lateral band','Stops the lateral band sliding dorsally',['lb_'+K[i],s+'orl_'+K[i],'a3_'+K[i]],'TRL',F[i])));
 [['r','radial'],['u','ulnar']].forEach(([s,S])=>four.forEach(i=>att(s+'orl_'+K[i],`Oblique retinacular ligament, ${S}`,'Runs palmar to the PIP joint and dorsal to the DIP joint.','Proximal phalanx and flexor sheath to the terminal tendon','Links the two joints, so the DIP joint tends to extend as the PIP joint extends',['lb_'+K[i],s+'trl_'+K[i]],'ORL Landsmeer',F[i])));
 group='Finger webs';
@@ -257,10 +269,48 @@ layer='fascia';
 group='Palm';
 att('apo','Palmar aponeurosis','Fan of strong fascia under the skin of the palm.','Palmaris longus tendon and flexor retinaculum to the fingers','Anchors the skin and covers the flexor tendons, vessels and nerves',['pl','tlpa','nat'],'palmar fascia pretendinous');
 att('tlpa','Transverse fibers of the palmar aponeurosis','Cross the palm just proximal to the A1 pulleys (palmar aponeurosis pulley).','Vertical septa on either side of the flexor tendons','Act as a pulley proximal to A1',['apo','a1_long','nat'],'Skoog PA pulley superficial transverse ligament');
+four.forEach(i=>att('slj_'+K[i],'Septa of Legueu and Juvara','Two thin walls, one on each side of the flexor tendons. The radial one is longer.','Transverse fibers of the palmar aponeurosis to the volar plate and the deep transverse metacarpal ligament','Divide the distal palm into canals: four for the flexor tendons, and three between them for the lumbricals, digital nerves and arteries',['tlpa','a1_'+K[i],'vp_mcp_'+K[i],...(i>1?['lum'+i]:['lum1'])],'vertical septa paratendinous Legueu Juvara',F[i]));
+group='Flexor retinaculum';
+att('frp','Flexor retinaculum, proximal part','Thickened deep fascia of the forearm, proximal to the transverse carpal ligament.','Fascia over the forearm flexors to the transverse carpal ligament','Can press on the median nerve, so it is often released with the ligament',['tcl','frd','n_median'],'volar carpal ligament antebrachial fascia carpal tunnel release');
+att('frd','Flexor retinaculum, distal part','Thin fascia between the thenar and hypothenar muscles, just beyond the carpal tunnel.','Thenar muscles to the hypothenar muscles','Covers the median nerve as it divides',['tcl','frp','n_median','n_rmb'],'aponeurosis carpal tunnel');
 group='Dorsal wrist';
-att('er','Extensor retinaculum','Oblique band over the dorsal wrist.','Anterolateral radius to the triquetrum and pisiform','Holds the extensor tendons in six compartments',['c1s','c3s','c4s','c6s'],'');
+att('er','Extensor retinaculum','Oblique band over the dorsal wrist.','Anterolateral radius to the triquetrum and pisiform','Holds the extensor tendons in six compartments',['ers','erd','c1s','c4s'],'');
+att('ers','Septa of the extensor retinaculum','Six walls that run from the retinaculum down to the bone and separate the compartments.','Deep surface of the retinaculum to the distal radius','Keep each group of tendons in its own compartment',['er','erd','c3s'],'vertical septa compartments');
+att('erd','Extensor retinaculum, deep layer','Thinner layer under the tendons. It is found only in the three ulnar compartments.','Radius to the ulnar side of the wrist, under the EDC, EI, EDM and ECU tendons','Floor of the fourth, fifth and sixth compartments',['er','ers','c4s','c5s'],'infratendinous');
 group='Fingertips';
 five.forEach(i=>lig('septa_'+K[i],'Fibrous septa of the pulp','Strands that divide the pulp fat into small compartments.','Palmar side of the distal phalanx','Skin of the pulp','Keep the pulp firm for grip. A felon is an infection within these compartments.',[ph('Distal',i),'nail_hypo_'+K[i]],'felon fingertip',F[i]));
+
+/* ---------- spaces ---------- */
+layer='space';
+const spc=(id,name,line,facts,see,also,finger)=>add(id,name,line,facts,see,also,finger);
+group='Deep spaces of the hand';
+spc('sp_thenar','Thenar space','Between adductor pollicis and the index flexor tendons, radial to the third metacarpal.',{'In front':'Flexor tendons and first lumbrical',Behind:'Adductor pollicis','Spreads to':'The first web, around the edge of the adductor'},['adp_t','fdp_index','sp_midpalmar'],'infection abscess');
+spc('sp_midpalmar','Midpalmar space','Between the flexor tendons of the long, ring and small fingers and the interossei.',{'In front':'Flexor tendons and lumbricals',Behind:'Interossei and metacarpals','Spreads to':'The web spaces along the lumbricals, and Parona’s space through the carpal tunnel'},['sp_thenar','sp_parona','lum3'],'infection abscess');
+spc('sp_parona','Parona’s space','In the distal forearm, between the deep flexor tendons and pronator quadratus.',{'In front':'FDP and FPL',Behind:'Pronator quadratus','Spreads to':'The radial and ulnar bursae and the midpalmar space'},['pq','fdp_m','ub','rb'],'infection horseshoe abscess');
+spc('sp_dorsal','Dorsal subaponeurotic space','On the back of the hand, between the extensor tendons and the interossei.',{'In front':'Interossei and metacarpals',Behind:'Extensor tendons and the fascia that joins them'},['edc_long','dio3','junct_long_ring'],'infection abscess');
+[[1,2],[2,3],[3,4]].forEach(([a,b])=>spc(`sp_web_${K[a]}_${K[b]}`,'Web space','Fat between the bases of two fingers, under the natatory ligament.',{Contents:'The ends of the common digital nerve and artery, and the lumbrical tendon','Infection here':'A collar-button abscess, with a palmar and a dorsal pocket'},['nat',`n_cpd${b}`,`a_cpd${b}`,'lum'+b],'collar button abscess',`${K[a]} to ${K[b]}`));
+group='Tunnels at the wrist';
+spc('sp_carpal','Carpal tunnel','Between the carpal bones and the transverse carpal ligament.',{Roof:'Transverse carpal ligament',Floor:'Carpal bones and the palmar wrist ligaments',Contents:'Median nerve, four FDS tendons, four FDP tendons and FPL'},['tcl','n_median','ub','rb'],'CTS');
+spc('sp_ulnar_1','Ulnar tunnel, zone 1','From the start of the tunnel to where the ulnar nerve divides.',{Contents:'Ulnar nerve and artery','Pressure here':'Can affect both movement and feeling'},['n_ulnar','pcl','sp_ulnar_2','sp_ulnar_3'],'Guyon canal');
+spc('sp_ulnar_2','Ulnar tunnel, zone 2','Around the deep branch of the ulnar nerve, beside the hook of the hamate.',{Contents:'Deep (motor) branch of the ulnar nerve','Pressure here':'Affects movement only'},['n_ulnar_deep','a_dpb','pt_hook','sp_ulnar_1'],'Guyon canal');
+spc('sp_ulnar_3','Ulnar tunnel, zone 3','Around the superficial branch of the ulnar nerve.',{Contents:'Superficial (mainly sensory) branch of the ulnar nerve, and the ulnar artery','Pressure here':'Affects mainly feeling'},['n_ulnar_sup','a_ulnar','sp_ulnar_1'],'Guyon canal');
+group='Wrist joint';
+spc('sp_poirier','Space of Poirier','Thin part of the palmar capsule over the joint between the lunate and the capitate.',{Borders:'Radioscaphocapitate and ulnocapitate ligaments distally, long radiolunate ligament proximally','Why it matters':'The weak spot where a lunate can dislocate into the carpal tunnel'},['rsc','lrl',c('Lunate'),c('Capitate')],'perilunate dislocation');
+
+/* ---------- zones of the flexor tendons ---------- */
+layer='zone';
+const zon=(id,name,line,Tendons,see,also='',finger='')=>add(id,name,line,{Tendons},see,also,finger);
+const ZN=[['1a','1A','The last part of the FDP tendon, distal to the A5 pulley.','FDP',['fdp_','a5_']],['1b','1B','From the distal edge of the A4 pulley to the A5 pulley.','FDP',['fdp_','a4_','a5_']],['1c','1C','Under the distal part of the A4 pulley, beyond the end of the FDS tendon.','FDP',['fdp_','a4_']],
+ ['2a','2A','Where the two FDS slips insert on the middle phalanx.','FDP and the end of FDS',['fds_','fdp_','a4_']],['2b','2B','From the distal edge of the A2 pulley to the FDS insertion.','FDS and FDP',['fds_','fdp_','a3_']],['2c','2C','The part covered by the A2 pulley.','FDS and FDP',['a2_','fds_','fdp_']],['2d','2D','From the start of the sheath to the A2 pulley.','FDS and FDP',['a1_','fds_','fdp_']]];
+four.forEach(i=>{group=C[i]+' flexor zones';ZN.forEach(([k,n,line,t,see])=>zon(`zn_${k}_${K[i]}`,'Flexor zone '+n,line,t,see.map(a=>a+K[i]),(k[0]==='2'?'no man’s land zone II ':'zone I ')+'flexor tendon repair Verdan',F[i]));});
+group='Thumb flexor zones';
+zon('zn_t1','Flexor zone T1','Distal to the IP joint.','FPL',['fpl','a2_thumb'],'flexor tendon repair',F[0]);
+zon('zn_t2','Flexor zone T2','From the A1 pulley to the IP joint.','FPL',['fpl','a1_thumb','ob_thumb'],'flexor tendon repair',F[0]);
+zon('zn_t3','Flexor zone T3','Through the thenar muscles, proximal to the A1 pulley.','FPL',['fpl','fpb_s','a1_thumb'],'flexor tendon repair',F[0]);
+group='Palm and wrist flexor zones';
+zon('zn_3','Flexor zone 3','In the palm, from the carpal tunnel to the start of the finger sheaths.','FDS and FDP, with the lumbricals',['fds_long','fdp_long','lum2','zn_4'],'zone III flexor tendon repair');
+zon('zn_4','Flexor zone 4','In the carpal tunnel.','FDS, FDP and FPL, with the median nerve',['tcl','sp_carpal','n_median'],'zone IV flexor tendon repair');
+zon('zn_5','Flexor zone 5','Proximal to the carpal tunnel.','FDS, FDP, FPL and the wrist flexors',['fds_m','fdp_m','fcr'],'zone V spaghetti wrist flexor tendon repair');
 
 /* ---------- joint capsules ---------- */
 layer='capsule';
@@ -293,7 +343,8 @@ five.forEach(i=>{const t=i===0;
 group='Sesamoids';
 bone('ses_tr','Radial sesamoid','In the volar plate of the thumb MCP joint, where flexor pollicis brevis ends.',[mc(0),'fpb_s'],F[0]);
 bone('ses_tu','Ulnar sesamoid','In the volar plate of the thumb MCP joint, where adductor pollicis ends.',[mc(0),'adp_o'],F[0]);
-bone('ses_i','Sesamoid','Radial side of the MCP joint. Present in about 6 in 10 hands.',[mc(1)],F[1]);
+bone('ses_ip','IP joint sesamoid','In the volar plate of the thumb IP joint. Present in about 3 of 4 hands.',[ph('Proximal',0),'vp_ip_thumb','fpl'],F[0]);
+bone('ses_i','Sesamoid','Radial side of the MCP joint. Present in about half of hands.',[mc(1)],F[1]);
 bone('ses_s','Sesamoid','Ulnar side of the MCP joint. Present in about 6 in 10 hands.',[mc(4)],F[4]);
 group='Forearm';
 bone('Radius','Radius','Distal end shown.',['Ulna',c('Scaphoid'),c('Lunate')]);
@@ -332,6 +383,7 @@ group='Reference lines';
 mark('ln_kaplan','Kaplan’s cardinal line','Drawn from the top of the first web to the hook of the hamate.',{Definition:'Four versions are in use. This is one of the two that follow the deep structures best.','On this hand':'The top of the superficial arch lies 18 mm distal to it and the top of the deep arch 8 mm distal. The recurrent motor branch lies proximal to it.',Limits:'A guide for incisions, not an exact locator'},['ln_long','ln_ring','a_spa','n_rmb'],'KCL cardinal');
 mark('ln_long','Long finger line','Radial border of the long finger, carried down the palm.',{Use:'Where it meets Kaplan’s line is a guide to the recurrent motor branch','On this hand':'The branch passes 9 mm from that point, on its proximal ulnar side'},['ln_kaplan','n_rmb'],'');
 mark('ln_ring','Ring finger line','Ulnar border of the ring finger, carried down the palm.',{Use:'Where it meets Kaplan’s line is a guide to the hook of the hamate','On this hand':'The hook lies 6 mm from that point'},['ln_kaplan','pt_hook','n_ulnar_deep'],'');
+mark('wl','Watershed line','Ridge on the palmar side of the distal radius, just proximal to the joint.',{'Why it matters':'A plate that stands past this line can rub on the flexor tendons, FPL first','Close by':'Pronator quadratus ends proximal to it, and the palmar wrist ligaments start distal to it'},['Radius','fpl','pq','rsc'],'volar plate distal radius fracture');
 group='Points you can feel';
 mark('pt_pisiform','Pisiform point','At the ulnar end of the distal wrist crease.',{'Deep to it':'Pisiform, where FCU ends','Close by':'The ulnar nerve and artery pass on its radial side'},[c('Pisiform'),'fcu','n_ulnar'],'');
 mark('pt_hook','Hook of the hamate','Deep in the palm, distal and radial to the pisiform. Press firmly.',{'Close by':'The deep branch of the ulnar nerve turns around it'},[c('Hamate'),'n_ulnar_deep','tcl','ln_kaplan'],'hamulus');

@@ -89,7 +89,7 @@ def shell(i, xs, angs, r, lift=0.2, step=1.5, under=0.45):
     n = np.array([[reach(i, x_ + e, a_, 9 + 57 * r / 7) for e in (-2, -1, 0, 1, 2)] for x_, a_ in zip(x, a)]).max(1)
     n = np.maximum(gsmooth(n, 1.6), n - 0.25)
     cap = np.array([deep(i, x_, a_) for x_, a_ in zip(x, a)]) - under - r
-    t = np.minimum(n + r + lift, cap)
+    t = np.minimum(n + r + (np.interp(x, xs, lift) if np.ndim(lift) else lift), cap)
     return gsmooth(np.array([polar(i, x_, a_, t_) for x_, a_, t_ in zip(x, a, t)]), 0.7)
 
 
@@ -125,7 +125,8 @@ def digital(i, s, kind, start, lead, r0, x0=None, skip=()):
     x0 = x0 if x0 is not None else m + (9 if n else 12)
     r = np.array([r0, r0 * 0.95, r0 * 0.8, r0 * 0.62])
     xs = np.linspace(x0, d + (4 if n else 3.5), 5)
-    S = shell(i, xs, s * np.array([54, 53, 51, 50, 46] if n else [74, 74, 74, 73, 68]), r[1], lift=0.15)
+    # the nerve lies 2.4 mm deep at the crease at the base of the finger (Anthony 2019), so there it stands a little off the flexor sheath
+    S = shell(i, xs, s * np.array([54, 53, 51, 50, 46] if n else [74, 74, 74, 73, 68]), r[1], lift=[1.3, 0.8, 0.25, 0.15, 0.15] if n and i else 0.15)
     return follow([*start, *lead], S, r, f'{"nerve" if n else "artery"} {IX[i]} {SIDE[s]}', skin=0.9, skip=[*BURSA, *skip])
 
 

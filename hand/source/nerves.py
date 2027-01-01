@@ -5,7 +5,7 @@ from around import *
 # ---------- nerves of the palm ----------
 # median: between the superficial and deep flexors, then beside the index profundus tendon and under the transverse carpal ligament
 M1 = route([(-31, -137, -27), (-29, -118, -25.3), (-26, -101, -20.6), (-21.2, -88, -16.4)], 1.4, skip=ids('fds', 'fdp') + ['fcrs'], gap=0.05, tag='median, forearm', step=1.5)
-M2 = route([M1[0][-1], (-17.4, -84, -13.6), (-13.4, -79, -10.9), (-10.4, -72, -9.0), (-8.6, -62, -7.5), (-8.3, -50, -4.4), (-6.5, -42, -3.4), (-5.5, -33.5, -1.6)], [1.4, 1.4, 1.4, 1.4, 1.4, 1.35, 1.05], skip=TUNNEL + ['fdp_m', 'fds_m'], gap=0.05, tag='median, tunnel', step=1.5)
+M2 = route([M1[0][-1], (-17.4, -84, -13.6), (-13.4, -79, -10.9), (-11.0, -72, -8.6), (-10.0, -62, -6.6), (-9.6, -50, -4.2), (-7.4, -42, -3.4), (-5.5, -33.5, -1.6)], [1.4, 1.4, 1.4, 1.4, 1.4, 1.35, 1.05], skip=TUNNEL + ['fdp_m', 'fds_m'], gap=0.05, tag='median, tunnel', step=1.5)
 X = gsmooth(np.vstack([M1[0][:-1], M2[0]]), 1.2)
 MN = (X, np.r_[M1[1][:-1], M2[1]])
 put('n_median', 'nerve', MN, flat=(1.55, 0.88, A([0, 0, 1.0])))
@@ -47,6 +47,10 @@ put('n_rmb', 'nerve', RM)
 CB = route([on("n_cpd4", near=(-31, -20, -3)), (-24, -20, -2.4), (-17, -15, -2.6), on('n_cpd3', near=(-13, -14, -3))], 0.4, skip=['ub'], free=FREE, a=2, b=2, tag='communicating')
 put('n_comm', 'nerve', CB)
 
+# Riche-Cannieu: joins the recurrent motor branch to the deep branch of the ulnar nerve, between the heads of flexor pollicis brevis (found in 55.5%, Roy 2016)
+RC = route([on('n_rmb', near=(4.8, -35.5, 5.6)), (7.2, -31, 2.0), (8.6, -27.5, -4.5), (7.5, -25.5, -9.5), on('n_ulnar_deep', near=(6, -24.2, -12.3))], 0.35, skip=[*TH, 'adp_o', 'adp_t', 'rb', 'ub', 'dio1'], free=[*FREE, 'n_rmb', 'n_pd_thumb_r', 'n_pd_thumb_u', 'n_pd_index_r'], a=2, b=2, step=0.8, tag='Riche-Cannieu')
+put('n_rca', 'nerve', RC)
+
 
 # at the fingertip each nerve splits into twigs for the pulp and the nail bed
 for i in range(5):
@@ -78,6 +82,12 @@ SP = route([E, (12, -92, -33), (17.0, -72, -27.5), (19.0, -58, -22), (23.5, -42,
 SD = route([E, (10.0, -92, -38.5), dor(11.0, -73, 1.7), dor(9.4, -59, 1.7), (9.6, -40, -27.5)], [0.95, 0.75, 0.68, 0.72], free=['n_srn'], skin=0.8, a=2, tag='SRN dorsal division')
 put('n_srn', 'nerve', SP, SD)
 FREE[:] = [*FREE, 'n_srn']
+
+# lateral antebrachial cutaneous nerve: under the skin beside the radial artery, on the radial side of flexor carpi radialis, to the base of the thenar eminence; it joins the superficial radial nerve in 71% (Khadanovich 2024)
+LA = route([(-11.5, -137, -19), (-8.0, -124, -19.5), (-4.0, -108, -18.5), (0.8, -92, -16.5), (4.6, -78, -13.0), (7.4, -66, -8.0), (11.0, -55, -0.5), (14.5, -46, 4.5)], [0.75, 0.7, 0.55, 0.35], skip=['apo'], free=['n_srn'], skin=0.9, a=2, b=2, tag='lateral antebrachial cutaneous')
+LB = route([on('n_lacn', near=(6.5, -70, -10)) if 'n_lacn' in TUBE else LA[0][np.linalg.norm(LA[0] - A([6.5, -70, -10]), axis=1).argmin()], (11.0, -66, -13.5), (16.0, -62, -19.0), on('n_srn', near=(18.5, -60, -23))], 0.35, free=['n_srn'], skin=0.9, a=2, b=2, tag='  to the superficial radial')
+put('n_lacn', 'nerve', LA, LB)
+FREE[:] = [*FREE, 'n_lacn']
 
 
 def dorsal(i, s, start, lead, r0, last, a0=130, a1=150):

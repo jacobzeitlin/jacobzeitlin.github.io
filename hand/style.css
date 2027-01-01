@@ -96,7 +96,7 @@ dialog h2{font-size:22px;line-height:1.2}
 #list>details:first-child>summary{border-top:0}
 #by{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:6px;background:#12333a1f;border-radius:12px;padding:3px}
 #finder:has(#q:not(:placeholder-shown)) #by{display:none}
-#by button{background:none;border-radius:10px;min-height:38px;font-size:15px}
+#by button{background:none;border-radius:10px;min-height:44px;font-size:15px}
 #by [aria-pressed=true]{background:#fff;font-weight:600;box-shadow:0 1px 3px #12333a40}
 #regions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 #regions button{background:#0d4148;color:#f4efe2;border-radius:12px;padding:6px 8px;line-height:1.2}
@@ -116,6 +116,7 @@ dialog h2{font-size:22px;line-height:1.2}
 }
 @media(orientation:landscape) and (max-height:520px){
  body:has(#details:not([hidden])) header{visibility:hidden}
+ body:has(#details:not([hidden])) #leave{visibility:visible;position:fixed;left:calc(312px + var(--l));top:calc(var(--t) + 8px)}
 }
 @media(orientation:landscape) and (min-width:800px) and (min-height:521px){
  footer{width:calc(360px + var(--l));max-height:calc(100dvh - 90px)}
