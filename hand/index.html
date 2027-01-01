@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Hand anatomy</title>
-<meta name="claude:search" content="An interactive 3D model of the right hand for phones, with skin, surface landmarks and creases, nail anatomy, nerves, arteries, veins, muscles, tendons, pulleys and tendon sheaths, fascia, ligaments, joint capsules and bones as separate layers. Drag to rotate, pinch to zoom, tap any of 510 structures for its course, attachments, action or nerve, search by name, hide a structure or show it alone. Dark teal background; an anatomy atlas or dissection viewer.">
+<meta name="claude:search" content="An interactive 3D model of the right hand for phones, with skin, surface landmarks and creases, nail anatomy, nerves, arteries, veins, muscles, tendons, pulleys and tendon sheaths, fascia, ligaments, joint capsules and bones as separate layers. Drag to rotate, pinch to zoom, tap any of 510 structures for its course, attachments, action or nerve, search by name, hide a structure or show it alone. Browse one finger, the thumb, palm or wrist, go from a muscle to its nerve and back, or open ready-made views such as the carpal tunnel, extensor mechanism and fingertip. Dark teal background; an anatomy atlas or dissection viewer.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Interactive 3D anatomy of the hand">
 <meta name="theme-color" content="#0d4148">
@@ -20,8 +20,9 @@
 <canvas id="stage" tabindex="0" aria-label="3D model of a right hand. Drag to rotate, pinch to zoom, tap a structure to identify it. Arrow keys rotate, plus and minus zoom."></canvas>
 
 <header id="top">
-  <h1>Right hand</h1>
+  <h1 id="title">Right hand</h1>
   <button id="about-open" class="link">About this model</button>
+  <button id="leave" hidden>Whole hand</button>
 </header>
 
 <div id="layers" role="group" aria-label="Layers"></div>
@@ -37,6 +38,7 @@
     </div>
     <div id="details" hidden>
       <dl id="facts"></dl>
+      <div id="moves" role="group" aria-label="Muscles it supplies"></div>
       <div id="see" role="group" aria-label="Related structures"></div>
     </div>
     <div id="acts" hidden>
@@ -46,7 +48,8 @@
     </div>
   </section>
   <div class="bar">
-    <button id="find-open">Find a structure</button>
+    <button id="find-open" aria-label="Find a structure">Find</button>
+    <button id="views-open">Views</button>
     <button data-view="palm">Palm</button>
     <button data-view="back">Back</button>
   </div>
@@ -57,8 +60,25 @@
     <h2 id="find-h" tabindex="-1" autofocus>Find a structure</h2>
     <button id="find-close" class="link">Close</button>
     <input id="q" type="search" placeholder="Search, such as A2 or FPL" aria-label="Search structures" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+    <div id="by" role="group" aria-label="List structures">
+      <button data-by="type" aria-pressed="true">By type</button>
+      <button data-by="region" aria-pressed="false">By region</button>
+    </div>
   </div>
   <div id="list"></div>
+</dialog>
+
+<dialog id="views" aria-labelledby="views-h">
+  <div class="find-top">
+    <h2 id="views-h" tabindex="-1" autofocus>Views</h2>
+    <button id="views-close" class="link">Close</button>
+  </div>
+  <div class="scroll">
+    <h3 id="regions-h">One part of the hand</h3>
+    <div id="regions" role="group" aria-labelledby="regions-h"></div>
+    <h3 id="ready-h">Ready-made views</h3>
+    <div id="ready" role="group" aria-labelledby="ready-h"></div>
+  </div>
 </dialog>
 
 <dialog id="about" aria-labelledby="about-h">
