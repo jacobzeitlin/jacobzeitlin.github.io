@@ -31,7 +31,7 @@ Put these in `work/in/` (or set `HAND_WORK` to another folder). `work/` is ignor
 | `assemble.py` | Simplifies, colors and writes the GLB (surface change under 0.15 mm) |
 | `views.py` | Finds the best viewing angle for each structure; `assemble.py` then runs again to store it |
 
-`base.py`, `shape.py`, `finger.py`, `digits.py`, `o3.py`, `around.py`, `route.py` and `allparts.py` are shared code. `check_nv.py` lists where nerves and vessels touch other structures. Lengths are in millimeters: x radial, y distal, z palmar.
+`base.py`, `shape.py`, `finger.py`, `digits.py`, `o3.py`, `around.py`, `route.py` and `allparts.py` are shared code. The `SHOWN` table in `allparts.py` sets which layer a structure appears in when that differs from the one it was built with; `../structures.js` must agree. `check_nv.py` lists where nerves and vessels touch other structures. Lengths are in millimeters: x radial, y distal, z palmar.
 
 ## Wrist correction
 

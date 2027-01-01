@@ -155,7 +155,7 @@ def prepare(k):
         v, f = cut(v, f, v[:, 1] - CUTY + 5)
     if k[:11] == 'nail_plate_':  # its colors follow its grid
         return k, order(v, f, normals(v, f), lin3(o['c'])), 0, n0
-    v, f, err = simplify(v, f, TOL[L], 0.6 if L == 'bone' else 0.16)
+    v, f, err = simplify(v, f, TOL[o['built']], 0.6 if L == 'bone' else 0.16)
     v, f, capm, mar = trim(v, f, L == 'bone')
     if L == 'bone' and k + '.r' in BONES:
         u, T, isc = cartilage(k)
@@ -240,7 +240,7 @@ if __name__ == '__main__':
         J['accessors'].append(dict(bufferView=len(J['bufferViews']) - 1, componentType=ctype, count=len(a), type=typ, **kw))
         return len(J['accessors']) - 1
 
-    LO = ['muscle', 'tendon', 'sheath', 'ligament', 'capsule', 'bone', 'nerve', 'artery', 'vein', 'nail', 'landmark']
+    LO = ['muscle', 'tendon', 'sheath', 'fascia', 'ligament', 'capsule', 'bone', 'nerve', 'artery', 'vein', 'nail', 'landmark']
     keys = sorted(P, key=lambda k: (LO.index(P[k]['layer']), k)) + ['Skin']
     tot = {}
     for k in keys:
@@ -279,7 +279,7 @@ if __name__ == '__main__':
         + bytes(blob)
     )
     open(DST, 'wb').write(g)
-    dump('final', {k: (R[k][0][0], R[k][0][1], P[k]['layer'] if k in P else k) for k in keys})
+    dump('final', {k: (R[k][0][0], R[k][0][1], P[k]['built'] if k in P else k) for k in keys})
     print('triangles', sum(t[1] for t in tot.values()), 'vertices', sum(t[2] for t in tot.values()), tot)
     print('size', round(len(g) / 1e6, 2), 'MB, gzip', round(len(gzip.compress(g, 6)) / 1e6, 2), 'MB; json', len(js))
     w = sorted(((e, k) for k, (r, e, n) in R.items()), reverse=True)[:14]
