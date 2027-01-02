@@ -162,7 +162,7 @@ const within = (id, L) => !scope || scope.all.has(id) || !!scope.set && !scope.l
 function refresh() {
   for (const [id, o] of Object.entries(parts)) {
     const L = o.userData.layer;
-    o.visible = id === chosen || within(id, L) && (solo ? L === 'bone' || L === 'tendon' && structures[chosen].layer === 'zone' : (shown[L] || skinMode === 'solid' && /^nail_plate/.test(id)) && !hidden.has(id));     // skin alone still has its nails
+    o.visible = id === chosen || within(id, L) && (solo ? L === 'bone' || L === 'tendon' && structures[chosen].layer === 'zone' : shown[L] && !hidden.has(id));
     const clear = CLEAR === o.userData.clear; o.material = id !== chosen ? o.userData.look : clear ? glow : hot; o.renderOrder = filmy(id) && (clear || id !== chosen) ? 1 : 0;
   }
   ghost.visible = !!chosen; if (chosen) ghost.geometry = parts[chosen].geometry;
